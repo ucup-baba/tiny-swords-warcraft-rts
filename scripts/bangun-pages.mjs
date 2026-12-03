@@ -18,7 +18,7 @@ const AKAR = resolve(process.cwd())
 const TUJUAN = join(AKAR, 'dist-pages')
 
 // 1. Kompilasi semua paket TypeScript & bangun bundel.js terbaru.
-execFileSync('npm', ['run', 'bangun'], { cwd: AKAR, stdio: 'inherit' })
+execFileSync('pnpm', ['run', 'bangun'], { cwd: AKAR, stdio: 'inherit' })
 
 // 2. Muat manifes aset dari hasil build.
 const aset = await import('../packages/aset/dist/index.js')

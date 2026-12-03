@@ -11,12 +11,12 @@
     "typecheck": "tsc -b packages/shared packages/sim packages/aset packages/net packages/render packages/ui packages/client packages/server",
     "bersih": "tsc -b --clean packages/* && rm -rf packages/*/dist",
     "periksa:headless": "node scripts/periksa-headless.mjs",
-    "periksa": "npm run typecheck && npm test && npm run periksa:headless",
-    "bangun": "npm run typecheck && node scripts/bangun.mjs",
+    "periksa": "pnpm run typecheck && pnpm test && pnpm run periksa:headless",
+    "bangun": "pnpm run typecheck && node scripts/bangun.mjs",
     "bangun:pages": "node scripts/bangun-pages.mjs",
     "deploy:pages": "node scripts/deploy-pages.mjs",
     "mulai": "node packages/server/dist/main.js",
-    "dev": "npm run bangun && npm run mulai"
+    "dev": "pnpm run bangun && pnpm run mulai"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

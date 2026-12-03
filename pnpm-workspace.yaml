@@ -1,0 +1,9 @@
+packages:
+  - 'packages/*'
+# Paket @hftf/* ditulis "*" di package.json (gaya npm workspaces); tautkan ke folder lokal, bukan registry.
+linkWorkspacePackages: true
+allowBuilds:
+  esbuild: true
+# Sama, untuk pnpm 10
+onlyBuiltDependencies:
+  - esbuild
