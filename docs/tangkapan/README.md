@@ -10,3 +10,4 @@ Diambil dari build M10 yang berjalan, bukan mock-up.
 | `04-menu-jeda.jpg` | Menu jeda solo + panduan kontrol |
 | `05-fog-of-war.jpg` | Fog of war: peta gelap kecuali sekitar basis |
 | `06-tebing-plateau.jpg` | Tepi bawah plateau dengan muka tebing |
+| `08-faksi-orc.jpg` | Faksi Orc: Benteng Suku, Kuli, hero Rakh Bilah Angin, bar Amarah + tombol Genderang, daftar bangunan Orc, pita "BLUE WARBAND" |

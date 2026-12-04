@@ -1,6 +1,6 @@
 import { DT_TETAP, type Tim } from '@hftf/shared'
 import type { Bangunan, Dunia, Perintah, Unit } from '@hftf/sim'
-import { BANGUNAN, bermusuhan, bolehTaruhBangunan } from '@hftf/sim'
+import { BANGUNAN, adalahPekerja, adalahPusat, bermusuhan, bolehTaruhBangunan } from '@hftf/sim'
 import { keDuniaX, keDuniaY, pusatkan, type Kamera } from '@hftf/render'
 
 export interface SumberPilihan {
@@ -162,7 +162,7 @@ export function perbaruiMouseDunia(k: KeadaanInput, kam: Kamera): void {
 }
 
 export function fokusKeCastle(dunia: Dunia, tim: Tim, kam: Kamera): void {
-  const c = dunia.bangunan.find((b) => b.tim === tim && b.jenis === 'castle' && b.fase !== 'hancur')
+  const c = dunia.bangunan.find((b) => b.tim === tim && adalahPusat(b) && b.fase !== 'hancur')
   if (c) pusatkan(kam, c.x, c.y)
 }
 
@@ -185,7 +185,7 @@ export interface HasilPilihPawnBangun {
 export function pilihPawnBangun(
   dunia: Dunia, tim: Tim, x: number, y: number, unitTerpilih: ReadonlySet<number>,
 ): HasilPilihPawnBangun {
-  const semuaPawn = dunia.unit.filter((u) => u.tim === tim && u.peran === 'pawn')
+  const semuaPawn = dunia.unit.filter((u) => u.tim === tim && adalahPekerja(u))
   if (semuaPawn.length === 0) return { pawn: null, adaPawn: false, semuaSibuk: false }
 
   const terdekat = (daftar: readonly Unit[]): Unit | null => {
@@ -248,7 +248,7 @@ export function pilihKursorKonteks(
   const b = bangunanDiTitik(dunia, wx, wy)
   if ((u && bermusuhan(u.tim, timSaya, dunia)) || (b && bermusuhan(b.tim, timSaya, dunia))) return 'kursor04'
 
-  const adaPawn = unitTerpilih.some((x) => x.peran === 'pawn')
+  const adaPawn = unitTerpilih.some((x) => adalahPekerja(x))
   if (!adaPawn) return 'kursor01'
 
   if (b && b.tim === timSaya && (b.fase === 'konstruksi' || b.hp < b.hpMaks)) {

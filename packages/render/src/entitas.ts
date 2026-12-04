@@ -6,7 +6,7 @@ import {
 } from '@hftf/aset'
 import { TILE, WARNA_TIM, type JenisDekoCustom, type Tim, type VarianPohonCustom } from '@hftf/shared'
 import {
-  AMBANG_API, BANGUNAN, adalahJembatan, adalahRamp, keTile, peranGoblin, pernahLihat, sekutu, terlihatDi, tinggiDi,
+  AMBANG_API, BANGUNAN, adalahAltar, adalahJembatan, adalahPekerja, adalahRamp, keTile, peranGoblin, pernahLihat, sekutu, terlihatDi, tinggiDi,
   type Bangunan, type Dunia, type Unit,
 } from '@hftf/sim'
 import { gambarDari, gambarTim } from './gambar.js'
@@ -525,7 +525,7 @@ export function gambarEntitas(
   if (opsi.terpilihUnit.size > 0) {
     for (const u of dunia.unit) {
       if (
-        u.peran === 'pawn' && u.targetId !== null && opsi.terpilihUnit.has(u.id) &&
+        adalahPekerja(u) && u.targetId !== null && opsi.terpilihUnit.has(u.id) &&
         (u.tugas === 'tebang' || u.tugas === 'tambang' || u.tugas === 'gembala' || u.tugas === 'pungut' || u.tugas === 'pulang')
       ) {
         targetSumberSet.add(u.targetId)
@@ -567,7 +567,7 @@ export function gambarEntitas(
       opsi.terpilihBangunan === b.id &&
       b.tim === timSaya &&
       b.fase === 'aktif' &&
-      (BANGUNAN[b.jenis].melatih.length > 0 || b.jenis === 'altar')
+      (BANGUNAN[b.jenis].melatih.length > 0 || adalahAltar(b))
     ) {
       rallyAktif = b
     }
@@ -730,6 +730,16 @@ export function gambarEntitas(
         // Sheet Free Pack Pawn sudah membawa bayangan bawaan di bawah kaki.
         if (!(u.peran === 'pawn' && u.campId === null)) {
           bayangan(ctx, ux, uy, u.hero ? 20 : 15)
+        }
+        // Aura merah berdenyut selama Genderang Perang tim Orc berbunyi.
+        if ((dunia.tim[u.tim]?.orc?.genderangSisa ?? 0) > 0) {
+          ctx.save()
+          ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 9 + u.id)
+          ctx.fillStyle = '#ff3a1c'
+          ctx.beginPath()
+          ctx.ellipse(ux, uy + 2, u.hero ? 30 : 24, u.hero ? 12 : 10, 0, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
         }
         const { aset, indeks, skala, timWarna } = asetUnit(u, u.tim, t)
         sprite(ctx, aset, indeks, ux, uy, skala, u.arah < 0, PIJAK, 0, timWarna)

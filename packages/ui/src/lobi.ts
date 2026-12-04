@@ -1,8 +1,9 @@
-import { HERO_BLUE, ORC, adalahHeroOrcAset, type Aset, type PeranHeroAset } from '@hftf/aset'
+import { HERO_BLUE, ORC, adalahHeroOrcAset, type Aset } from '@hftf/aset'
 import {
-  GOLD_AWAL_BAKU, GOLD_AWAL_MAKS, GOLD_AWAL_MIN, INFO_BIOMA, INFO_PETA, JENIS_PETA, KESULITAN_AI, LABEL_KESULITAN,
+  FAKSI, GOLD_AWAL_BAKU, GOLD_AWAL_MAKS, GOLD_AWAL_MIN, HERO_FAKSI, INFO_BIOMA, INFO_PETA, JENIS_PETA, KESULITAN_AI,
+  LABEL_FAKSI, LABEL_KESULITAN, faksiDariHero,
   PRESET_GOLD, TIM_PEMAIN, TINGGI, WARNA_TIM, buatIdPetaCustom, buatSlotDefault, jepitGoldAwal,
-  type DataPetaCustom, type HeroId, type JenisPeta, type JenisSlot, type KesulitanAi, type KonfigMatch,
+  type DataPetaCustom, type Faksi, type HeroId, type JenisPeta, type JenisSlot, type KesulitanAi, type KonfigMatch,
   type KonfigSlot, type TimPemain,
 } from '@hftf/shared'
 import { UNIT, buatRng, buatTerrain, buatTerrainDariCustom, eksporPetaBawaanKeCustom, type Terrain, type TitikPenting } from '@hftf/sim'
@@ -39,14 +40,14 @@ export interface RoomLan {
 }
 
 export interface AksiLobi {
-  mulaiSolo(hero: PeranHeroAset, kesulitan: 'normal' | 'sulit'): void
+  mulaiSolo(hero: HeroId, kesulitan: 'normal' | 'sulit'): void
   mulaiMatch?(konfig: KonfigMatch): void
-  buatRoom(nama: string, hero: PeranHeroAset): void
+  buatRoom(nama: string, hero: HeroId): void
   buatRoomKonfig?(nama: string, konfig: KonfigMatch): void
   aturRoom?(konfig: KonfigMatch): void
   ubahSlotTamu?(opsi: { hero?: HeroId; aliansi?: number; tim?: TimPemain }): void
   ubahNama?(nama: string): void
-  gabungRoom(kode: string, nama: string, hero: PeranHeroAset): void
+  gabungRoom(kode: string, nama: string, hero: HeroId): void
   mulaiLan(): void
   keluarRoom(): void
   salinLinkRoom?(kode: string): void
@@ -68,6 +69,9 @@ const DAFTAR_HERO: readonly { id: HeroId; label: string }[] = [
   { id: 'berserker', label: 'Kael (Kapak)' },
   { id: 'knight', label: 'Valen (Kuda)' },
   { id: 'champion', label: 'Torin (Perisai)' },
+  { id: 'orcKepalaSuku', label: 'Gorza (Kepala Suku)' },
+  { id: 'orcBilahAngin', label: 'Rakh (Bilah Angin)' },
+  { id: 'orcPenenunPetir', label: 'Uzra (Penenun Petir)' },
 ]
 
 const HERO_URUT: readonly HeroId[] = ['king', 'champion', 'knight', 'berserker', 'champion', 'knight']
@@ -455,6 +459,7 @@ export class Lobi {
       el('span', undefined, 'Warna'),
       el('span', undefined, 'Pemain / Kesulitan AI'),
       el('span', undefined, 'Aliansi'),
+      el('span', undefined, 'Faksi'),
       el('span', undefined, 'Hero Awal'),
     )
     boxSlot.append(thead)
@@ -1053,29 +1058,59 @@ export class Lobi {
       })
       row.append(selTim)
 
+      // Kolom Faksi: faksi diturunkan dari hero, jadi memilih faksi = memilih
+      // hero pertama faksi itu; daftar hero lalu difilter ke faksi tersebut.
+      const bolehUbahHero = hostBebas || (this.diDalamRoom && this.peranLan === 'tamu' && s.tim === this.timLanSaya)
+      const selFaksi = el('select', 'lobi-select')
+      selFaksi.dataset['faksiSelect'] = String(i)
+      for (const f of FAKSI) {
+        const opt = el('option', undefined, LABEL_FAKSI[f])
+        opt.value = f
+        selFaksi.append(opt)
+      }
+      selFaksi.value = faksiDariHero(s.hero)
+      selFaksi.disabled = !bolehUbahHero || s.jenis === 'kosong'
+      row.append(selFaksi)
+
       // Kolom Hero (potret mini + dropdown)
       const selHeroBox = el('div', 'slot-hero')
       const imHero = el('img')
       imHero.src = urlAset(asetPotretHero(s.hero), this.basis)
       const selHero = el('select', 'lobi-select')
       selHero.dataset['heroSelect'] = String(i)
-      for (const h of DAFTAR_HERO) {
-        const opt = el('option', undefined, h.label)
-        opt.value = h.id
-        selHero.append(opt)
+      const isiHero = (): void => {
+        selHero.textContent = ''
+        const faksi = faksiDariHero(s.hero)
+        for (const h of DAFTAR_HERO) {
+          if (faksiDariHero(h.id) !== faksi) continue
+          const opt = el('option', undefined, h.label)
+          opt.value = h.id
+          selHero.append(opt)
+        }
+        selHero.value = s.hero
+        imHero.src = urlAset(asetPotretHero(s.hero), this.basis)
       }
-      selHero.value = s.hero
-      const bolehUbahHero = hostBebas || (this.diDalamRoom && this.peranLan === 'tamu' && s.tim === this.timLanSaya)
+      isiHero()
       selHero.disabled = !bolehUbahHero || s.jenis === 'kosong'
-      selHero.addEventListener('change', () => {
-        const h = selHero.value as HeroId
-        s.hero = h
-        imHero.src = urlAset(asetPotretHero(h), this.basis)
+      const kirimHero = (h: HeroId): void => {
         if (this.diDalamRoom && this.peranLan === 'tamu' && s.tim === this.timLanSaya) {
           this.aksi.ubahSlotTamu?.({ hero: h })
         } else {
           this.kirimAturRoom()
         }
+      }
+      selHero.addEventListener('change', () => {
+        const h = selHero.value as HeroId
+        s.hero = h
+        imHero.src = urlAset(asetPotretHero(h), this.basis)
+        kirimHero(h)
+      })
+      selFaksi.addEventListener('change', () => {
+        const f = selFaksi.value as Faksi
+        if (faksiDariHero(s.hero) === f) return
+        s.hero = HERO_FAKSI[f][0]
+        isiHero()
+        kirimHero(s.hero)
       })
       selHeroBox.append(imHero, selHero)
       row.append(selHeroBox)
@@ -1354,8 +1389,8 @@ export class Lobi {
     return this.inputNama.value.trim() || 'Komandan'
   }
 
-  get hero(): PeranHeroAset {
-    return (this.slot[0]?.hero ?? 'king') as PeranHeroAset
+  get hero(): HeroId {
+    return (this.slot[0]?.hero ?? 'king')
   }
 
   tampil(tampilkan: boolean): void {

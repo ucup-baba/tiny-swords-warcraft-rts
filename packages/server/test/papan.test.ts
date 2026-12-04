@@ -211,6 +211,17 @@ describe('AC-15.8 / 15.9 — pengerasan', () => {
     expect(pesanSah({ t: 'cmd', cmd: { jenis: 'curangGold' } })).toBeNull()
   })
 
+  it('faksi Orc: hero Orc sah di slot & ubah-slot, perintah genderang diteruskan', () => {
+    const slot = (hero: string) => [{ tim: 'blue', jenis: 'manusia', hero, kesulitanAi: 'medium', aliansi: 1, nama: 'A' },
+      { tim: 'red', jenis: 'ai', hero: 'king', kesulitanAi: 'medium', aliansi: 2, nama: 'B' }]
+    const sah = pesanSah({ t: 'atur-room', slot: slot('orcPenenunPetir') })
+    expect(sah).not.toBeNull()
+    expect(sah && 'slot' in sah ? sah.slot?.[0]?.hero : null).toBe('orcPenenunPetir')
+    expect(pesanSah({ t: 'atur-room', slot: slot('orcPalsu') })).toBeNull()
+    expect(pesanSah({ t: 'ubah-slot', hero: 'orcKepalaSuku' })).toEqual({ t: 'ubah-slot', hero: 'orcKepalaSuku' })
+    expect(pesanSah({ t: 'cmd', cmd: { jenis: 'genderang' } })).not.toBeNull()
+  })
+
   it('cmd dari pihak yang bukan tamu tidak diteruskan', () => {
     const p = papanBaru()
     const a = sambung(p, 'a')

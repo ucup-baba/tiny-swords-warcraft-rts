@@ -6,7 +6,7 @@
 import { HERO_FAKSI, faksiDariHero, type Faksi } from '@hftf/shared'
 import { BANGUNAN, type FungsiBangunan, type JenisBangunan } from './bangunan.js'
 import { RISET, SEMUA_RISET, type JenisRiset } from './riset.js'
-import { UNIT, type PeranHero, type PeranUnit } from './unit.js'
+import { UNIT, UNIT_REGULER, type PeranHero, type PeranUnit } from './unit.js'
 
 export interface DefFaksi {
   nama: string
@@ -16,6 +16,8 @@ export interface DefFaksi {
   bangunan: Record<FungsiBangunan, JenisBangunan>
   /** Mekanik khusus: Rampasan + Genderang Perang (spec Orc §4). */
   penjarah: boolean
+  /** Unit non-hero yang bisa dilatih, urut seperti kartu Pasukan. */
+  unitReguler: readonly PeranUnit[]
 }
 
 export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
@@ -28,6 +30,7 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
       produksi3: 'monastery', pertahanan: 'tower', altar: 'altar',
     },
     penjarah: false,
+    unitReguler: UNIT_REGULER,
   },
   orc: {
     nama: 'Orc',
@@ -38,6 +41,7 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
       produksi3: 'orcPondokDukun', pertahanan: 'orcMenara', altar: 'orcAltar',
     },
     penjarah: true,
+    unitReguler: ['orcKuli', 'orcPrajurit', 'orcPengamuk', 'orcPemburu', 'orcBabi', 'orcDukun'],
   },
 }
 
@@ -45,6 +49,15 @@ export { faksiDariHero }
 
 export const kunciFungsi = (faksi: Faksi, fungsi: FungsiBangunan): JenisBangunan =>
   FAKSI_DEF[faksi].bangunan[fungsi]
+
+/** Urutan kartu Bangun di sidebar, berdasarkan fungsi (sama untuk semua faksi). */
+const URUTAN_FUNGSI: readonly FungsiBangunan[] = [
+  'supply', 'produksi1', 'produksi2', 'produksi3', 'pertahanan', 'altar', 'pusat',
+]
+export const urutanBangunFaksi = (faksi: Faksi): readonly JenisBangunan[] =>
+  URUTAN_FUNGSI.map((f) => kunciFungsi(faksi, f))
+
+export const unitRegulerFaksi = (faksi: Faksi): readonly PeranUnit[] => FAKSI_DEF[faksi].unitReguler
 
 export const pekerjaFaksi = (faksi: Faksi): PeranUnit => FAKSI_DEF[faksi].pekerja
 

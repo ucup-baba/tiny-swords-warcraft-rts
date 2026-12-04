@@ -1,5 +1,5 @@
 import { DUNIA_H, DUNIA_W, INFO_BIOMA, TILE, TINGGI, WARNA_TIM, type TemaBioma, type Tim } from '@hftf/shared'
-import { pernahLihat, sekutu, terlihatDi, TICK_PER_FOG, type Dunia } from '@hftf/sim'
+import { adalahPusat, pernahLihat, sekutu, terlihatDi, TICK_PER_FOG, type Dunia } from '@hftf/sim'
 import type { Kamera } from './kamera.js'
 
 /**
@@ -78,7 +78,7 @@ export class Minimap {
       if (b.fase === 'hancur') continue
       if (!sekutu(b.tim, timSaya, this.dunia) && !pernahLihat(this.dunia, timSaya, b.x, b.y)) continue
       ctx.fillStyle = WARNA_TIM[b.tim]?.utama ?? '#c9a227'
-      const s = b.jenis === 'castle' ? 5 : 3
+      const s = adalahPusat(b) ? 5 : 3
       ctx.fillRect(px(b.x) - s / 2, py(b.y) - s / 2, s, s)
     }
     for (const u of this.dunia.unit) {
