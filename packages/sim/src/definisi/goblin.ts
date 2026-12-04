@@ -25,6 +25,15 @@ export const GOBLIN: Record<PeranGoblin, DefGoblin> = {
   barrel: { nama: 'Goblin Barrel', hp: 70, dmg: 45, jarak: 36, jeda: 2.0, kecepatan: 150, gold: 15, xp: 8, bomDiri: true, area: true },
 }
 
+/**
+ * Goblin memakai kunci unit Kerajaan sebagai "peran" (lihat buatGoblin):
+ * TNT = archer, Barrel = pawn, Torch = warrior. Snapshot LAN membaca balik
+ * tabel goblin dari kunci itu.
+ */
+export function defGoblinDariPeranUnit(peran: string): DefGoblin {
+  return peran === 'archer' ? GOBLIN.tnt : peran === 'pawn' ? GOBLIN.barrel : GOBLIN.torch
+}
+
 /** Perilaku camp (PRD §10.3). */
 export const CAMP = {
   /** Radius aggro: goblin diam saja sampai ada musuh sedekat ini. */

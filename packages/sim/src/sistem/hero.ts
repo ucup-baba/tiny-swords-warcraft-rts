@@ -1,12 +1,11 @@
+import { adalahPeranHero } from '../definisi/faksi.js'
 import { SKILL, type PeranHero } from '../definisi/unit.js'
 import type { Dunia, Unit } from '../tipe.js'
 import { bermusuhan, jarak, sekutu } from '../util.js'
 import { dorong } from './gerak.js'
 import { lukaiUnit, sembuhkan } from './tempur.js'
 
-const PERAN_HERO: readonly string[] = ['berserker', 'king', 'knight', 'champion']
-
-export const adalahHero = (peran: string): peran is PeranHero => PERAN_HERO.includes(peran)
+export const adalahHero = (peran: Unit['peran']): peran is PeranHero => adalahPeranHero(peran)
 
 /**
  * Mengaktifkan skill [Q] hero (PRD §4B). Mengembalikan alasan gagal, atau null

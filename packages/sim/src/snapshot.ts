@@ -1,5 +1,6 @@
 import type { Tim } from '@hftf/shared'
-import { GOBLIN } from './definisi/goblin.js'
+import { UNIT } from './definisi/unit.js'
+import { defGoblinDariPeranUnit } from './definisi/goblin.js'
 import type { JenisRiset } from './definisi/riset.js'
 import { segarkanHalangan } from './halangan.js'
 import { saringUntuk, terlihatDi } from './sistem/fog.js'
@@ -139,7 +140,7 @@ export function terapkanSnapshot(dunia: Dunia, s: Snapshot, lamaUnit: Map<number
       continue
     }
     const gobDef = camp >= 0
-      ? (peran === 'archer' ? GOBLIN.tnt : peran === 'pawn' ? GOBLIN.barrel : GOBLIN.torch)
+      ? defGoblinDariPeranUnit(peran)
       : null
     unitBaru.push({
       id, tim, peran: peran as Unit['peran'], x, y,
@@ -156,7 +157,7 @@ export function terapkanSnapshot(dunia: Dunia, s: Snapshot, lamaUnit: Map<number
       sudutSerang: sudutSerang ?? 0,
       jalur: null, jalurKeX: x, jalurKeY: y,
       campId: camp < 0 ? null : camp,
-      hero: level > 0 && ['berserker', 'king', 'knight', 'champion'].includes(peran),
+      hero: level > 0 && UNIT[peran as Unit['peran']]?.hero === true,
       level, xp: 0, skillJeda: skillJeda ?? 0,
     })
   }

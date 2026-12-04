@@ -1,11 +1,12 @@
 import { DT_TETAP, type Tim } from '@hftf/shared'
 import { BANGUNAN } from '../definisi/bangunan.js'
+import { RISET_BAJU } from '../definisi/faksi.js'
 import { GOBLIN } from '../definisi/goblin.js'
 import {
   BONUS_BAJU_PER_TINGKAT, BONUS_SERANG_PER_TINGKAT, RISET, SEMUA_RISET,
 } from '../definisi/riset.js'
 import { pengali, type JenisBaju, type JenisSerangan } from '../definisi/tempur.js'
-import { REVIVE, UNIT, type KategoriUnit } from '../definisi/unit.js'
+import { REVIVE, UNIT, type KategoriUnit, type PeranHero } from '../definisi/unit.js'
 import { segarkanHalangan } from '../halangan.js'
 import type { Bangunan, Dunia, Unit } from '../tipe.js'
 import { adalahUnit, bermusuhan, cariUnit, jarak, musuhTerdekat, sekutu } from '../util.js'
@@ -81,7 +82,7 @@ export function lukaiUnit(
   if (target.hero) {
     k.heroHidup = null
     k.heroGugur = {
-      peran: target.peran as 'berserker' | 'king' | 'knight' | 'champion',
+      peran: target.peran as PeranHero,
       level: target.level,
       xp: target.xp,
       x: target.x,
@@ -163,7 +164,10 @@ export function bonusSerang(dunia: Dunia, tim: Tim | null, serangan: JenisSerang
 
 /** Pengurangan kerusakan dari riset Baju Zirah tim yang diserang (PRD §20). */
 export function faktorBaju(dunia: Dunia, tim: Tim): number {
-  return Math.max(0.3, 1 - dunia.tim[tim].riset.bajuZirah * BONUS_BAJU_PER_TINGKAT)
+  const riset = dunia.tim[tim].riset
+  let tingkat = 0
+  for (const r of RISET_BAJU) tingkat += riset[r]
+  return Math.max(0.3, 1 - tingkat * BONUS_BAJU_PER_TINGKAT)
 }
 
 /**

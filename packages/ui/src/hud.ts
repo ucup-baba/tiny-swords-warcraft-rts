@@ -1,4 +1,4 @@
-import { AVATAR, BANGUNAN_BLUE, HERO_BLUE, SUMBER } from '@hftf/aset'
+import { AVATAR, BANGUNAN_BLUE, HERO_BLUE, ORC, SUMBER, adalahHeroOrcAset, type Aset } from '@hftf/aset'
 import { WARNA_TIM, type Tim } from '@hftf/shared'
 import {
   BANGUNAN, DETIK_TUMBUH_POHON, KAYU_POHON_BARU, NAMA_BAJU, NAMA_SERANGAN, REVIVE, RISET, SKILL, TINGKAT_MAKS, UNIT,
@@ -58,6 +58,20 @@ const URUTAN_FILTER: readonly { kunci: FilterUnit; label: string; peranPotret: s
   { kunci: 'mage', label: 'Mage', peranPotret: 'mage' },
   { kunci: 'hero', label: 'Hero', peranPotret: 'hero' },
 ]
+
+/** Potret cadangan hero faksi mana pun (bila penyedia potret belum siap). */
+function asetPotretHero(peran: string): Aset {
+  if (adalahHeroOrcAset(peran)) return ORC.potret.blue[peran]
+  return HERO_BLUE[peran as keyof typeof HERO_BLUE]?.potret ?? AVATAR['avatar01']!
+}
+
+/** Ikon cadangan bangunan faksi mana pun. */
+function asetIkonBangunan(jenis: string): Aset {
+  const kerajaan = BANGUNAN_BLUE[jenis as keyof typeof BANGUNAN_BLUE]
+  if (kerajaan) return kerajaan
+  const orc = ORC.bangunan.blue[jenis as keyof (typeof ORC.bangunan)['blue']]
+  return orc?.[0] ?? AVATAR['avatar01']!
+}
 
 const el = <K extends keyof HTMLElementTagNameMap>(
   tag: K, kelas?: string, isi?: string,
@@ -494,7 +508,7 @@ export class Hud {
 
       const im = el('img')
       if (item.kunci === 'hero' && heroHidup) {
-        im.src = this.potret(`hero:${heroHidup.peran}`) ?? urlAset(HERO_BLUE[heroHidup.peran as keyof typeof HERO_BLUE].potret, this.basis)
+        im.src = this.potret(`hero:${heroHidup.peran}`) ?? urlAset(asetPotretHero(heroHidup.peran), this.basis)
       } else {
         im.src = this.potret(item.peranPotret) ?? urlAset(AVATAR['avatar01']!, this.basis)
       }
@@ -542,7 +556,7 @@ export class Hud {
           const def = BANGUNAN[jenis]
           const mampu = s.gold >= def.gold && s.kayu >= def.kayu
           this.kisi.append(this.kartu({
-            ikon: this.potret(`bg:${jenis}`) ?? urlAset(BANGUNAN_BLUE[jenis]!, this.basis),
+            ikon: this.potret(`bg:${jenis}`) ?? urlAset(asetIkonBangunan(jenis), this.basis),
             nama: def.nama,
             biaya: `${def.gold}g ${def.kayu}k`,
             mati: !mampu,
@@ -578,7 +592,7 @@ export class Hud {
           const biayaGold = REVIVE.goldPerLevel * k.heroGugur.level
           const punyaAltar = aktif.some((b) => b.jenis === 'altar')
           this.kisi.append(this.kartu({
-            ikon: this.potret(`hero:${k.heroGugur.peran}`) ?? urlAset(HERO_BLUE[k.heroGugur.peran].potret, this.basis),
+            ikon: this.potret(`hero:${k.heroGugur.peran}`) ?? urlAset(asetPotretHero(k.heroGugur.peran), this.basis),
             nama: punyaAltar ? 'Bangkitkan' : 'Perlu Altar',
             biaya: `${biayaGold}g ${REVIVE.daging}d`,
             mati: !punyaAltar || s.gold < biayaGold || s.daging < REVIVE.daging,
@@ -649,7 +663,7 @@ export class Hud {
       this.setPotretSeleksi(
         this.potret(`bg:${bangunanTerpilih.jenis}:${bangunanTerpilih.tim}`) ??
         this.potret(`bg:${bangunanTerpilih.jenis}`) ??
-        urlAset(BANGUNAN_BLUE[bangunanTerpilih.jenis]!, this.basis),
+        urlAset(asetIkonBangunan(bangunanTerpilih.jenis), this.basis),
       )
       const porsiHp = Math.max(0, Math.min(1, bangunanTerpilih.hp / bangunanTerpilih.hpMaks))
       this.setHpSeleksi(
@@ -717,7 +731,7 @@ export class Hud {
     const defUtama = UNIT[utama.peran]
     this.setPotretSeleksi(
       utama.hero
-        ? (this.potret(`hero:${utama.peran}`) ?? urlAset(HERO_BLUE[utama.peran as keyof typeof HERO_BLUE].potret, this.basis))
+        ? (this.potret(`hero:${utama.peran}`) ?? urlAset(asetPotretHero(utama.peran), this.basis))
         : (this.potret(utama.peran) ?? urlAset(AVATAR['avatar01']!, this.basis)),
     )
     const porsiHp = Math.max(0, Math.min(1, utama.hp / utama.hpMaks))
@@ -748,7 +762,7 @@ export class Hud {
         m.dataset['unitId'] = String(u.id)
         const im = el('img')
         im.src = u.hero
-          ? (this.potret(`hero:${u.peran}`) ?? urlAset(HERO_BLUE[u.peran as keyof typeof HERO_BLUE].potret, this.basis))
+          ? (this.potret(`hero:${u.peran}`) ?? urlAset(asetPotretHero(u.peran), this.basis))
           : (this.potret(u.peran) ?? urlAset(AVATAR['avatar01']!, this.basis))
         const bar = el('div', 'mini-hp')
         const isi = el('div')
@@ -869,10 +883,10 @@ export class Hud {
         im.src = this.potret(sedangLatih.peran) ?? urlAset(AVATAR['avatar01']!, this.basis)
         judul = `Melatih ${UNIT[sedangLatih.peran].nama}`
       } else if (sedangRiset) {
-        im.src = this.potret(`bg:${b.jenis}`) ?? urlAset(BANGUNAN_BLUE[b.jenis]!, this.basis)
+        im.src = this.potret(`bg:${b.jenis}`) ?? urlAset(asetIkonBangunan(b.jenis), this.basis)
         judul = `Riset ${RISET[sedangRiset.jenis].nama}`
       } else if (sedangRevive) {
-        im.src = this.potret(`hero:${sedangRevive.peran}`) ?? urlAset(HERO_BLUE[sedangRevive.peran].potret, this.basis)
+        im.src = this.potret(`hero:${sedangRevive.peran}`) ?? urlAset(asetPotretHero(sedangRevive.peran), this.basis)
         judul = `Bangkit ${UNIT[sedangRevive.peran].nama}`
       }
       const sapuan = el('div', 'sapuan-gelap')

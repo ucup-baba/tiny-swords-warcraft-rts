@@ -1,5 +1,5 @@
 import {
-  GOLD_AWAL_BAKU, JENIS_PETA, KESULITAN_AI, PAPAN, TIM_PEMAIN, jepitGoldAwal, validasiDataPetaCustom,
+  GOLD_AWAL_BAKU, JENIS_PETA, KESULITAN_AI, PAPAN, SEMUA_HERO, TIM_PEMAIN, jepitGoldAwal, validasiDataPetaCustom,
   type DataPetaCustom, type HeroId, type JenisPeta, type JenisSlot, type KesulitanAi, type KonfigSlot, type TimPemain,
 } from '@hftf/shared'
 
@@ -74,7 +74,7 @@ const teks = (v: unknown, maks: number): v is string =>
 const TIM_SET = new Set<string>(TIM_PEMAIN)
 const PETA_SET = new Set<string>(JENIS_PETA)
 const AI_SET = new Set<string>(KESULITAN_AI)
-const HERO_SET = new Set<string>(['berserker', 'king', 'knight', 'champion'])
+const HERO_SET = new Set<string>(SEMUA_HERO)
 const JENIS_SLOT_SET = new Set<string>(['manusia', 'ai', 'kosong'])
 
 const JENIS_PERINTAH_SAH = new Set([

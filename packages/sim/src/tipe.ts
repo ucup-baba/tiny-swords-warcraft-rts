@@ -1,4 +1,4 @@
-import type { DekoPetaCustom, JenisPeta, Tim, TimPemain, VarianPohonCustom } from '@hftf/shared'
+import type { DekoPetaCustom, Faksi, JenisPeta, Tim, TimPemain, VarianPohonCustom } from '@hftf/shared'
 import type { JenisBangunan } from './definisi/bangunan.js'
 import type { JenisCamp, PeranGoblin } from './definisi/goblin.js'
 import type { JenisRiset } from './definisi/riset.js'
@@ -255,6 +255,8 @@ export type HasilMatch =
   | { jenis: 'draw' }
 
 export interface KeadaanTim {
+  /** Faksi tim ini, diturunkan dari hero pilihan di lobi. */
+  faksi: Faksi
   sumberDaya: SumberDaya
   statistik: Statistik
   /** Hero yang sedang hidup, null kalau belum ada atau sedang gugur. */

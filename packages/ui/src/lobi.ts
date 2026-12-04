@@ -1,4 +1,4 @@
-import { HERO_BLUE, type PeranHeroAset } from '@hftf/aset'
+import { HERO_BLUE, ORC, adalahHeroOrcAset, type Aset, type PeranHeroAset } from '@hftf/aset'
 import {
   GOLD_AWAL_BAKU, GOLD_AWAL_MAKS, GOLD_AWAL_MIN, INFO_BIOMA, INFO_PETA, JENIS_PETA, KESULITAN_AI, LABEL_KESULITAN,
   PRESET_GOLD, TIM_PEMAIN, TINGGI, WARNA_TIM, buatIdPetaCustom, buatSlotDefault, jepitGoldAwal,
@@ -57,6 +57,10 @@ export interface AksiLobi {
 
 interface SlotLobi extends KonfigSlot {
   terisi: boolean
+}
+
+function asetPotretHero(peran: HeroId): Aset {
+  return adalahHeroOrcAset(peran) ? ORC.potret.blue[peran] : HERO_BLUE[peran].potret
 }
 
 const DAFTAR_HERO: readonly { id: HeroId; label: string }[] = [
@@ -1052,7 +1056,7 @@ export class Lobi {
       // Kolom Hero (potret mini + dropdown)
       const selHeroBox = el('div', 'slot-hero')
       const imHero = el('img')
-      imHero.src = urlAset(HERO_BLUE[s.hero].potret, this.basis)
+      imHero.src = urlAset(asetPotretHero(s.hero), this.basis)
       const selHero = el('select', 'lobi-select')
       selHero.dataset['heroSelect'] = String(i)
       for (const h of DAFTAR_HERO) {
@@ -1066,7 +1070,7 @@ export class Lobi {
       selHero.addEventListener('change', () => {
         const h = selHero.value as HeroId
         s.hero = h
-        imHero.src = urlAset(HERO_BLUE[h].potret, this.basis)
+        imHero.src = urlAset(asetPotretHero(h), this.basis)
         if (this.diDalamRoom && this.peranLan === 'tamu' && s.tim === this.timLanSaya) {
           this.aksi.ubahSlotTamu?.({ hero: h })
         } else {

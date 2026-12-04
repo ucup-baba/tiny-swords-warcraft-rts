@@ -92,7 +92,38 @@ export const LABEL_KESULITAN: Record<KesulitanAi, string> = {
 }
 
 export type JenisSlot = 'manusia' | 'ai' | 'kosong'
-export type HeroId = 'berserker' | 'king' | 'knight' | 'champion'
+/** Faksi yang bisa dimainkan (lihat docs/faksi/README.md). */
+export const FAKSI = ['kerajaan', 'orc'] as const
+export type Faksi = (typeof FAKSI)[number]
+
+export const LABEL_FAKSI: Record<Faksi, string> = {
+  kerajaan: 'Kerajaan',
+  orc: 'Orc',
+}
+
+/** Hero per faksi, urutan pertama adalah pilihan bawaan. */
+export const HERO_FAKSI = {
+  kerajaan: ['king', 'champion', 'knight', 'berserker'],
+  orc: ['orcKepalaSuku', 'orcBilahAngin', 'orcPenenunPetir'],
+} as const satisfies Record<Faksi, readonly string[]>
+
+export type HeroId = (typeof HERO_FAKSI)[Faksi][number]
+
+export const SEMUA_HERO: readonly HeroId[] = FAKSI.flatMap((f) => HERO_FAKSI[f])
+
+/**
+ * Faksi sebuah slot diturunkan dari hero-nya: setiap hero milik tepat satu
+ * faksi, jadi protokol lobi tidak perlu field terpisah dan pasangan
+ * faksi–hero tidak mungkin bertentangan.
+ */
+export function faksiDariHero(hero: string): Faksi {
+  for (const f of FAKSI) if ((HERO_FAKSI[f] as readonly string[]).includes(hero)) return f
+  return 'kerajaan'
+}
+
+export function adalahHeroId(nilai: unknown): nilai is HeroId {
+  return typeof nilai === 'string' && (SEMUA_HERO as readonly string[]).includes(nilai)
+}
 
 export interface KonfigSlot {
   indeks: number

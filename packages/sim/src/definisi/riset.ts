@@ -1,4 +1,6 @@
+import type { Faksi } from '@hftf/shared'
 import type { JenisBangunan } from './bangunan.js'
+import { RISET_ORC, type JenisRisetOrc } from './orc.js'
 import type { JenisSerangan } from './tempur.js'
 
 /**
@@ -8,7 +10,7 @@ import type { JenisSerangan } from './tempur.js'
  * menit ke-2 sama kuatnya dengan pasukan menit ke-20, jadi satu-satunya cara
  * menang adalah menyerang lebih dulu.
  */
-export type JenisRiset = 'senjataTajam' | 'bajuZirah' | 'busurLentur' | 'fokusArkana'
+export type JenisRiset = 'senjataTajam' | 'bajuZirah' | 'busurLentur' | 'fokusArkana' | JenisRisetOrc
 
 export interface TingkatRiset {
   gold: number
@@ -18,6 +20,7 @@ export interface TingkatRiset {
 
 export interface DefRiset {
   nama: string
+  faksi: Faksi
   singkat: string
   dariBangunan: JenisBangunan
   /** Serangan yang diperkuat; null berarti riset pertahanan. */
@@ -29,6 +32,7 @@ export const TINGKAT_MAKS = 3
 
 export const RISET: Record<JenisRiset, DefRiset> = {
   senjataTajam: {
+    faksi: 'kerajaan',
     nama: 'Senjata Tajam',
     singkat: '+Tebas',
     dariBangunan: 'barracks',
@@ -40,6 +44,7 @@ export const RISET: Record<JenisRiset, DefRiset> = {
     ],
   },
   bajuZirah: {
+    faksi: 'kerajaan',
     nama: 'Baju Zirah',
     singkat: '+Baju',
     dariBangunan: 'barracks',
@@ -51,6 +56,7 @@ export const RISET: Record<JenisRiset, DefRiset> = {
     ],
   },
   busurLentur: {
+    faksi: 'kerajaan',
     nama: 'Busur Lentur',
     singkat: '+Tusuk',
     dariBangunan: 'archery',
@@ -62,6 +68,7 @@ export const RISET: Record<JenisRiset, DefRiset> = {
     ],
   },
   fokusArkana: {
+    faksi: 'kerajaan',
     nama: 'Fokus Arkana',
     singkat: '+Sihir',
     dariBangunan: 'monastery',
@@ -72,6 +79,7 @@ export const RISET: Record<JenisRiset, DefRiset> = {
       { gold: 380, kayu: 220, detik: 70 },
     ],
   },
+  ...RISET_ORC,
 }
 
 export const SEMUA_RISET = Object.keys(RISET) as JenisRiset[]

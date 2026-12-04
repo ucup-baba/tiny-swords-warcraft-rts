@@ -1,5 +1,6 @@
 import { DT_TETAP, type Tim, type TimPemain } from '@hftf/shared'
 import { BANGUNAN } from '../definisi/bangunan.js'
+import { adalahPekerja, adalahPusat, kunciFungsi } from '../definisi/faksi.js'
 import type { Dunia } from '../tipe.js'
 
 /**
@@ -8,11 +9,11 @@ import type { Dunia } from '../tipe.js'
 export const GRACE_MATI_EKONOMI = 20
 
 function punyaCastle(dunia: Dunia, tim: Tim): boolean {
-  return dunia.bangunan.some((b) => b.tim === tim && b.jenis === 'castle' && b.fase !== 'hancur')
+  return dunia.bangunan.some((b) => b.tim === tim && adalahPusat(b) && b.fase !== 'hancur')
 }
 
 function punyaPawn(dunia: Dunia, tim: Tim): boolean {
-  return dunia.unit.some((u) => u.tim === tim && u.peran === 'pawn')
+  return dunia.unit.some((u) => u.tim === tim && adalahPekerja(u))
 }
 
 export function pemainMasihHidup(dunia: Dunia, tim: TimPemain): boolean {
@@ -20,7 +21,7 @@ export function pemainMasihHidup(dunia: Dunia, tim: TimPemain): boolean {
   if (k.menyerah) return false
   if (punyaCastle(dunia, tim)) return true
   if (!punyaPawn(dunia, tim)) return false
-  return !(k.sumberDaya.gold < BANGUNAN.castle.gold && k.matiEkonomiDetik >= GRACE_MATI_EKONOMI)
+  return !(k.sumberDaya.gold < BANGUNAN[kunciFungsi(k.faksi, 'pusat')].gold && k.matiEkonomiDetik >= GRACE_MATI_EKONOMI)
 }
 
 export function timMenang(dunia: Dunia, tim: Tim): boolean {

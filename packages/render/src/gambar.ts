@@ -1,4 +1,4 @@
-import { SEMUA, frame, url, type Aset } from '@hftf/aset'
+import { SEMUA, SEMUA_FAKSI, frame, url, type Aset } from '@hftf/aset'
 import type { Tim } from '@hftf/shared'
 
 /** Cache gambar yang sudah dimuat, diindeks oleh url. */
@@ -127,7 +127,7 @@ export async function muatSemuaAset(
   lapor?: (k: KemajuanMuat) => void,
   basis = '',
 ): Promise<KemajuanMuat> {
-  const daftar = [...new Set(Object.values(SEMUA).map(url))]
+  const daftar = [...new Set([...Object.values(SEMUA), ...Object.values(SEMUA_FAKSI)].map(url))]
   const k: KemajuanMuat = { selesai: 0, total: daftar.length, gagal: [] }
 
   await Promise.all(

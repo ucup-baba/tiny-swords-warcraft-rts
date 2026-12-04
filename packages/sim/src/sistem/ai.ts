@@ -1,5 +1,6 @@
 import { DT_TETAP, type KesulitanAi, type Tim } from '@hftf/shared'
-import { BANGUNAN, SUPPLY_MAKS, type JenisBangunan } from '../definisi/bangunan.js'
+import { BANGUNAN, SUPPLY_MAKS, type FungsiBangunan } from '../definisi/bangunan.js'
+import { adalahAltar, adalahPekerja, adalahPusat, kunciFungsi, pekerjaFaksi } from '../definisi/faksi.js'
 import { RISET, SEMUA_RISET, TINGKAT_MAKS, risetDi, type JenisRiset } from '../definisi/riset.js'
 import { pengali, type JenisBaju } from '../definisi/tempur.js'
 import { UNIT, type PeranUnit } from '../definisi/unit.js'
@@ -125,15 +126,15 @@ export function langkahAi(dunia: Dunia, ai: KeadaanAi): Perintah[] {
   const perintah: Perintah[] = []
   const tim = ai.tim
   const aktif = dunia.bangunan.filter((b) => b.tim === tim && b.fase === 'aktif')
-  const castle = aktif.find((b) => b.jenis === 'castle')
+  const castle = aktif.find((b) => adalahPusat(b))
   const sd = dunia.tim[tim].sumberDaya
 
   // Tanpa castle, prioritas satu-satunya adalah membangun castle baru
   // (PRD §13.1: masih punya Pawn + Gold berarti masih bisa bangkit).
   if (!castle) return bangunUlangCastle(dunia, ai, perintah)
 
-  const pawnKu = dunia.unit.filter((u) => u.tim === tim && u.peran === 'pawn')
-  const tentaraKu = dunia.unit.filter((u) => u.tim === tim && u.peran !== 'pawn')
+  const pawnKu = dunia.unit.filter((u) => u.tim === tim && adalahPekerja(u))
+  const tentaraKu = dunia.unit.filter((u) => u.tim === tim && !adalahPekerja(u))
   const maks = supplyMaks(dunia, tim)
   const sisaSupply = maks - supplyTerpakai(dunia, tim)
 
@@ -141,7 +142,7 @@ export function langkahAi(dunia: Dunia, ai: KeadaanAi): Perintah[] {
 
   // --- Pawn: cukup saja. Pawn berlebih memakan supply yang seharusnya pasukan.
   if (pawnKu.length < set.pawn && sisaSupply >= 2 && castle.antrean.length < 2) {
-    perintah.push({ jenis: 'latih', bangunanId: castle.id, peran: 'pawn' })
+    perintah.push({ jenis: 'latih', bangunanId: castle.id, peran: pekerjaFaksi(dunia.tim[tim].faksi) })
   }
 
   aturPembangunan(dunia, ai, set, aktif, pawnKu, castle, sisaSupply, maks, perintah)
@@ -150,7 +151,7 @@ export function langkahAi(dunia: Dunia, ai: KeadaanAi): Perintah[] {
   if (set.pakaiRiset) aturRiset(dunia, ai, aktif, perintah)
 
   // --- Bangkitkan hero yang gugur (PRD §11.3).
-  const altar = aktif.find((b) => b.jenis === 'altar')
+  const altar = aktif.find((b) => adalahAltar(b))
   if (altar && !altar.revive && dunia.tim[tim].heroGugur && dunia.tim[tim].heroHidup === null) {
     perintah.push({ jenis: 'bangkitkanHero', bangunanId: altar.id })
   }
@@ -163,17 +164,18 @@ export function langkahAi(dunia: Dunia, ai: KeadaanAi): Perintah[] {
 // ---------------------------------------------------------------------------
 
 function bangunUlangCastle(dunia: Dunia, ai: KeadaanAi, perintah: Perintah[]): Perintah[] {
-  const pawn = dunia.unit.find((u) => u.tim === ai.tim && u.peran === 'pawn')
+  const pawn = dunia.unit.find((u) => u.tim === ai.tim && adalahPekerja(u))
   const sd = dunia.tim[ai.tim].sumberDaya
   if (!pawn) return perintah
-  if (sd.gold < BANGUNAN.castle.gold || sd.kayu < BANGUNAN.castle.kayu) {
+  const pusat = kunciFungsi(dunia.tim[ai.tim].faksi, 'pusat')
+  if (sd.gold < BANGUNAN[pusat].gold || sd.kayu < BANGUNAN[pusat].kayu) {
     // Belum mampu: kumpulkan sumber daya dulu.
     const sasaran = terdekat(dunia.tambang, pawn) ?? terdekat(dunia.pohon, pawn)
     if (sasaran) perintah.push({ jenis: 'kumpul', ids: [pawn.id], targetId: (sasaran as { id: number }).id })
     return perintah
   }
   perintah.push({
-    jenis: 'bangun', ids: [pawn.id], bangunan: 'castle',
+    jenis: 'bangun', ids: [pawn.id], bangunan: pusat,
     x: pawn.x + acakRentang(ai.rng, -200, 200),
     y: pawn.y + acakRentang(ai.rng, -200, 200),
   })
@@ -282,25 +284,28 @@ function aturPembangunan(
   if (sedangBangun >= set.bangunParalel) return
 
   const sd = dunia.tim[ai.tim].sumberDaya
-  const punya = (j: JenisBangunan): number => aktif.filter((b) => b.jenis === j).length
+  const faksi = dunia.tim[ai.tim].faksi
+  const punya = (f: FungsiBangunan): number => aktif.filter((b) => BANGUNAN[b.jenis].fungsi === f).length
   const belumMentok = maks < SUPPLY_MAKS
+  const hargaPusat = BANGUNAN[kunciFungsi(faksi, 'pusat')].gold
 
-  const perlu: JenisBangunan | null =
-    (sisaSupply < set.bantalanSupply && belumMentok) ? 'house'
-    : punya('barracks') === 0 ? 'barracks'
-    : punya('archery') === 0 ? 'archery'
+  const perlu: FungsiBangunan | null =
+    (sisaSupply < set.bantalanSupply && belumMentok) ? 'supply'
+    : punya('produksi1') === 0 ? 'produksi1'
+    : punya('produksi2') === 0 ? 'produksi2'
     : punya('altar') === 0 ? 'altar'
-    : punya('monastery') === 0 ? 'monastery'
-    : punya('tower') < Math.min(2, set.maksTower) ? 'tower'
-    : (punya('castle') < set.maksCastle && sd.gold > BANGUNAN.castle.gold + 250) ? 'castle'
-    : punya('barracks') < set.maksBarracks ? 'barracks'
-    : (ai.kesulitan === 'extreme' && punya('archery') < 2) ? 'archery'
-    : punya('tower') < set.maksTower ? 'tower'
-    : (belumMentok && sd.gold > 500) ? 'house'
+    : punya('produksi3') === 0 ? 'produksi3'
+    : punya('pertahanan') < Math.min(2, set.maksTower) ? 'pertahanan'
+    : (punya('pusat') < set.maksCastle && sd.gold > hargaPusat + 250) ? 'pusat'
+    : punya('produksi1') < set.maksBarracks ? 'produksi1'
+    : (ai.kesulitan === 'extreme' && punya('produksi2') < 2) ? 'produksi2'
+    : punya('pertahanan') < set.maksTower ? 'pertahanan'
+    : (belumMentok && sd.gold > 500) ? 'supply'
     : null
 
   if (!perlu) return
-  const def = BANGUNAN[perlu]
+  const jenisPerlu = kunciFungsi(faksi, perlu)
+  const def = BANGUNAN[jenisPerlu]
   if (sd.gold < def.gold || sd.kayu < def.kayu) return
 
   const pembangun = pawnKu.find((p) => p.tugas !== 'bangun') ?? pawnKu[0]
@@ -308,12 +313,12 @@ function aturPembangunan(
 
   // Menara ditaruh di antara castle dan musuh terdekat; sisanya di sekitar castle.
   const semuaCastleMusuh = dunia.bangunan.filter(
-    (b) => b.fase !== 'hancur' && b.jenis === 'castle' && b.tim !== 'neutral' && bermusuhan(ai.tim, b.tim, dunia),
+    (b) => b.fase !== 'hancur' && adalahPusat(b) && b.tim !== 'neutral' && bermusuhan(ai.tim, b.tim, dunia),
   )
   const musuh = terdekat(semuaCastleMusuh, castle)
   let x = castle.x + acakRentang(ai.rng, -420, 420)
   let y = castle.y + acakRentang(ai.rng, -420, 420)
-  if (perlu === 'castle') {
+  if (perlu === 'pusat') {
     // Dekat tambang terjauh dari castle utama, tapi tidak di sisi musuh.
     let terbaik: { x: number; y: number } | null = null
     let skorTerbaik = -Infinity
@@ -330,14 +335,14 @@ function aturPembangunan(
     if (!terbaik) return
     x = terbaik.x + acakRentang(ai.rng, -200, 200)
     y = terbaik.y + acakRentang(ai.rng, -200, 200)
-  } else if (perlu === 'tower' && musuh) {
+  } else if (perlu === 'pertahanan' && musuh) {
     const dx = musuh.x - castle.x
     const dy = musuh.y - castle.y
     const d = Math.hypot(dx, dy) || 1
     x = castle.x + (dx / d) * 380 + acakRentang(ai.rng, -140, 140)
     y = castle.y + (dy / d) * 380 + acakRentang(ai.rng, -140, 140)
   }
-  perintah.push({ jenis: 'bangun', ids: [pembangun.id], bangunan: perlu, x, y })
+  perintah.push({ jenis: 'bangun', ids: [pembangun.id], bangunan: jenisPerlu, x, y })
 }
 
 /**
@@ -355,7 +360,7 @@ function aturPelatihan(
   // Baju apa yang paling banyak dipakai musuh yang aktif di peta?
   const hitungBaju: Record<JenisBaju, number> = { ringan: 0, berat: 0, pahlawan: 0, bangunan: 0 }
   for (const u of dunia.unit) {
-    if (u.tim === 'neutral' || !bermusuhan(ai.tim, u.tim, dunia) || u.peran === 'pawn') continue
+    if (u.tim === 'neutral' || !bermusuhan(ai.tim, u.tim, dunia) || adalahPekerja(u)) continue
     hitungBaju[UNIT[u.peran].baju]++
   }
   const adaMusuh = hitungBaju.ringan + hitungBaju.berat + hitungBaju.pahlawan > 0
@@ -373,7 +378,7 @@ function aturPelatihan(
 
   for (const b of aktif) {
     if (b.antrean.length >= set.maksAntre) continue
-    const bisa = BANGUNAN[b.jenis].melatih.filter((p) => p !== 'pawn') as PeranUnit[]
+    const bisa = BANGUNAN[b.jenis].melatih.filter((p) => !UNIT[p].pekerja) as PeranUnit[]
     if (bisa.length === 0) continue
 
     const peran = [...bisa].sort((x, y) => nilai(y) - nilai(x))[0]!
@@ -399,7 +404,7 @@ function aturRiset(
 
   const pakai: Record<string, number> = {}
   for (const u of dunia.unit) {
-    if (u.tim !== ai.tim || u.peran === 'pawn') continue
+    if (u.tim !== ai.tim || adalahPekerja(u)) continue
     const s = UNIT[u.peran].serangan
     pakai[s] = (pakai[s] ?? 0) + 1
   }
@@ -495,7 +500,7 @@ function aturMiliter(
     const bangunanLawan = dunia.bangunan.filter(
       (b) => b.fase !== 'hancur' && b.tim !== 'neutral' && bermusuhan(ai.tim, b.tim, dunia),
     )
-    const castleLawan = bangunanLawan.filter((b) => b.jenis === 'castle')
+    const castleLawan = bangunanLawan.filter((b) => adalahPusat(b))
     const sasaran = terdekat(castleLawan, castle) ?? terdekat(bangunanLawan, castle)
     if (sasaran) {
       const ids = [...ai.penyerang]

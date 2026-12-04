@@ -1,4 +1,5 @@
 import type { Tim } from '@hftf/shared'
+import { adalahPusat } from './definisi/faksi.js'
 import type { Bangunan, Dunia, Unit } from './tipe.js'
 
 export const jepit = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v)
@@ -66,7 +67,7 @@ export function castleTerdekat(dunia: Dunia, tim: Tim, x: number, y: number): Ba
   let terbaik: Bangunan | null = null
   let terdekat = Infinity
   for (const b of dunia.bangunan) {
-    if (b.tim !== tim || b.jenis !== 'castle' || b.fase !== 'aktif') continue
+    if (b.tim !== tim || !adalahPusat(b) || b.fase !== 'aktif') continue
     const d = jarak(x, y, b.x, b.y)
     if (d < terdekat) {
       terdekat = d
