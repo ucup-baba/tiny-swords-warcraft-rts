@@ -4,7 +4,7 @@ import { defGoblinDariPeranUnit } from './definisi/goblin.js'
 import type { JenisRiset } from './definisi/riset.js'
 import { segarkanHalangan } from './halangan.js'
 import { saringUntuk, terlihatDi } from './sistem/fog.js'
-import type { AksiUnit, AntreanLatih, Bangunan, Dunia, JenisBawaan, Kejadian, TugasUnit, Unit } from './tipe.js'
+import type { AksiUnit, AntreanLatih, Bangunan, Dunia, JenisBawaan, KeadaanOrc, Kejadian, TugasUnit, Unit } from './tipe.js'
 
 /**
  * Snapshot authoritative host -> guest (PRD §7).
@@ -20,6 +20,8 @@ export interface Snapshot {
   bangunan: SnapshotBangunan[]
   sumberDaya: { gold: number; kayu: number; daging: number }
   riset?: Record<JenisRiset, number>
+  /** Keadaan Rampasan & Genderang tim penerima (hanya faksi Orc). */
+  orc?: KeadaanOrc
   /** Sumber daya di peta; jumlahnya kecil dan berubah lambat. */
   pohon: { id: number; x: number; y: number; kayu?: number; varian?: Dunia['pohon'][number]['varian'] }[]
   tunggul?: { id: number; x: number; y: number; sisaTumbuh: number }[]
@@ -45,6 +47,8 @@ type SnapshotBangunan = [
 
 const bulat = (v: number): number => Math.round(v * 10) / 10
 
+const salinOrc = (o: KeadaanOrc): KeadaanOrc => ({ ...o, rampasan: { ...o.rampasan } })
+
 function kejadianTerlihat(dunia: Dunia, untuk: Tim, k: Kejadian): boolean {
   switch (k.jenis) {
     case 'unitLuka':
@@ -61,7 +65,11 @@ function kejadianTerlihat(dunia: Dunia, untuk: Tim, k: Kejadian): boolean {
     case 'bangunanSelesai':
     case 'heroBangkit':
     case 'heroGugur':
+    case 'rampasan':
       return k.tim === untuk
+    case 'genderang':
+      // Genderang terdengar oleh semua pemain: musuh perlu tahu Orc sedang mengamuk.
+      return true
     default:
       return false
   }
@@ -93,6 +101,7 @@ export function buatSnapshot(dunia: Dunia, untuk: Tim): Snapshot {
     ]),
     sumberDaya: { ...dunia.tim[untuk].sumberDaya },
     riset: { ...dunia.tim[untuk].riset },
+    ...(dunia.tim[untuk].orc ? { orc: salinOrc(dunia.tim[untuk].orc) } : {}),
     pohon: dunia.pohon.map((p) => ({
       id: p.id, x: p.x, y: p.y, kayu: Math.round(p.kayu),
       ...(p.varian ? { varian: p.varian } : {}),
@@ -199,6 +208,9 @@ export function terapkanSnapshot(dunia: Dunia, s: Snapshot, lamaUnit: Map<number
   }
   if (s.riset) {
     dunia.tim[timTarget].riset = { ...s.riset }
+  }
+  if (s.orc) {
+    dunia.tim[timTarget].orc = salinOrc(s.orc)
   }
 
   const lamaPohon = new Map(dunia.pohon.map((p) => [p.id, p.varian]))

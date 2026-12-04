@@ -33,6 +33,8 @@ export interface DefUnit {
   amuk?: { ambangHp: number; pengali: number }
   /** Pengali damage tambahan terhadap bangunan (Penunggang Babi Orc). */
   pengaliBangunan?: number
+  /** Batas jumlah unit ini per bangunan pusat aktif (Kuli Orc: 8). */
+  batasPerPusat?: number
   kategori: KategoriUnit
   /** Bangunan tempat dilatih. null = tidak bisa dilatih (hero awal). */
   dariBangunan: JenisBangunan | null

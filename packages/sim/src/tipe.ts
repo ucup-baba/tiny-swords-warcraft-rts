@@ -270,6 +270,23 @@ export interface KeadaanTim {
   /** Detik sejak kondisi mati-ekonomi terpenuhi (PRD §13.1 poin 2). */
   matiEkonomiDetik: number
   menyerah: boolean
+  /** Keadaan mekanik Orc (Rampasan & Genderang Perang). null untuk faksi lain. */
+  orc: KeadaanOrc | null
+}
+
+/** Spec faksi Orc §4. Semua angka dihitung dengan DT_TETAP. */
+export interface KeadaanOrc {
+  /** 0..100. Terisi dari kerusakan ke musuh, turun setelah diam. */
+  amarah: number
+  /** Detik sejak kerusakan terakhir yang diberikan tim ini. */
+  amarahDiamDetik: number
+  /** Sisa detik bonus Genderang Perang. 0 = tidak aktif. */
+  genderangSisa: number
+  /** Tampungan rampasan pecahan; dibayar bagian bulatnya tiap 60 tick. */
+  rampasan: { gold: number; daging: number; x: number; y: number }
+  /** Statistik: total rampasan yang sudah dibayarkan. */
+  rampasanGold: number
+  rampasanDaging: number
 }
 
 export interface Dunia {
@@ -331,3 +348,5 @@ export type Kejadian =
   | { jenis: 'campDibersihkan'; campId: number; x: number; y: number }
   | { jenis: 'campRespawn'; campId: number; x: number; y: number }
   | { jenis: 'matchSelesai'; hasil: HasilMatch }
+  | { jenis: 'rampasan'; tim: Tim; gold: number; daging: number; x: number; y: number }
+  | { jenis: 'genderang'; tim: Tim }

@@ -8,6 +8,7 @@ import { posisiBebasDekat } from '../halangan.js'
 import type { Bangunan, Dunia } from '../tipe.js'
 import { musuhTerdekat } from '../util.js'
 import { buatDomba } from './domba.js'
+import { hitungBatasUnit } from './orc.js'
 import { buatUnit } from './spawn.js'
 import { adalahUnit } from '../util.js'
 import { hpMaksHero, lukaiBangunan, tembak } from './tempur.js'
@@ -159,6 +160,8 @@ export function antreLatih(dunia: Dunia, b: Bangunan, peran: Parameters<typeof b
   if (!BANGUNAN[b.jenis].melatih.includes(peran)) return 'Bangunan ini tidak melatih unit itu'
   if (b.antrean.length >= 5) return 'Antrean penuh'
   const def = UNIT[peran]
+  const batas = hitungBatasUnit(dunia, b.tim, peran)
+  if (batas && batas.jumlah >= batas.maks) return `Batas ${def.nama} tercapai`
   const s = dunia.tim[b.tim].sumberDaya
   if (s.gold < def.gold || s.kayu < def.kayu || s.daging < def.daging) return 'Sumber daya kurang'
   s.gold -= def.gold

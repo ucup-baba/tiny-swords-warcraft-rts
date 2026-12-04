@@ -4,6 +4,7 @@ import { cariJalur } from '../jalur.js'
 import { bolehLangkah, keTile, tinggiDiPiksel } from '../terrain.js'
 import type { Dunia, Unit } from '../tipe.js'
 import { jarak, jepit } from '../util.js'
+import { pengaliGenderang } from './orc.js'
 
 /** Sedekat apa unit dianggap sudah sampai di satu titik jalur. */
 const AMBANG_TITIK = 10
@@ -35,7 +36,7 @@ export function langkahMenuju(dunia: Dunia, u: Unit, tx: number, ty: number): bo
   if (!u.jalur) {
     const lurusSah = langkahLurusSah(dunia, u, tx, ty)
     if (lurusSah) {
-      if (majuLurus(u, tx, ty)) return true
+      if (majuLurus(u, tx, ty, kecepatanEfektif(dunia, u))) return true
       return false
     }
     u.jalur = cariJalur(t, u.x, u.y, tx, ty, dunia.halangan)
@@ -51,7 +52,7 @@ export function langkahMenuju(dunia: Dunia, u: Unit, tx: number, ty: number): bo
     return true
   }
 
-  if (majuLurus(u, titik.x, titik.y) || jarak(u.x, u.y, titik.x, titik.y) <= AMBANG_TITIK) {
+  if (majuLurus(u, titik.x, titik.y, kecepatanEfektif(dunia, u)) || jarak(u.x, u.y, titik.x, titik.y) <= AMBANG_TITIK) {
     u.jalur.ke++
     if (u.jalur.ke >= u.jalur.titik.length) {
       u.jalur = null
@@ -83,14 +84,19 @@ function langkahLurusSah(dunia: Dunia, u: Unit, tx: number, ty: number): boolean
   return true
 }
 
-function majuLurus(u: Unit, tx: number, ty: number): boolean {
+/** Kecepatan gerak saat ini, termasuk bonus Genderang Perang. */
+function kecepatanEfektif(dunia: Dunia, u: Unit): number {
+  return u.kecepatan * pengaliGenderang(dunia, u.tim)
+}
+
+function majuLurus(u: Unit, tx: number, ty: number, kecepatan: number): boolean {
   const dx = tx - u.x
   const dy = ty - u.y
   const d = Math.hypot(dx, dy)
   if (dx < -0.5) u.arah = -1
   else if (dx > 0.5) u.arah = 1
 
-  const maju = u.kecepatan * DT_TETAP
+  const maju = kecepatan * DT_TETAP
   if (d <= maju || d === 0) {
     u.x = jepit(tx, 0, DUNIA_W)
     u.y = jepit(ty, 0, DUNIA_H)

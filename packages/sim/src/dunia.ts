@@ -14,6 +14,7 @@ import { antreLatih, batalLatih, langkahBangunan, mulaiRevive, mulaiRiset } from
 import { buatDomba, langkahDombaJalan } from './sistem/domba.js'
 import { bayar } from './sistem/ekonomi.js'
 import { pakaiSkill } from './sistem/hero.js'
+import { keadaanOrcUntuk, langkahOrc, pukulGenderang } from './sistem/orc.js'
 import { KAYU_POHON_BARU, langkahPawn } from './sistem/pekerja.js'
 import { buatBangunan, buatUnit } from './sistem/spawn.js'
 import { langkahAkhir } from './sistem/akhir.js'
@@ -56,6 +57,7 @@ function keadaanTim(hero: PeranHero, goldAwal = GOLD_AWAL_BAKU): KeadaanTim {
     riset: Object.fromEntries(SEMUA_RISET.map((r) => [r, 0])) as Record<JenisRiset, number>,
     matiEkonomiDetik: 0,
     menyerah: false,
+    orc: keadaanOrcUntuk(faksiDariHero(hero)),
   }
 }
 
@@ -804,6 +806,10 @@ export function terapkanPerintah(dunia: Dunia, tim: Tim, p: Perintah): void {
       dunia.tim[tim].menyerah = true
       return
     }
+    case 'genderang': {
+      pukulGenderang(dunia, tim)
+      return
+    }
   }
 }
 
@@ -844,6 +850,7 @@ export function langkah(dunia: Dunia): void {
   langkahDombaJalan(dunia)
   pisahUnit(dunia)
   langkahProyektil(dunia)
+  langkahOrc(dunia)
 
   // Daging yang tergeletak membusuk supaya peta tidak penuh.
   for (let i = dunia.daging.length - 1; i >= 0; i--) {

@@ -3,6 +3,7 @@ import { SKILL, type PeranHero } from '../definisi/unit.js'
 import type { Dunia, Unit } from '../tipe.js'
 import { bermusuhan, jarak, sekutu } from '../util.js'
 import { dorong } from './gerak.js'
+import { tambahAmarah } from './orc.js'
 import { lukaiUnit, sembuhkan } from './tempur.js'
 
 export const adalahHero = (peran: Unit['peran']): peran is PeranHero => adalahPeranHero(peran)
@@ -27,6 +28,7 @@ export function pakaiSkill(dunia: Dunia, u: Unit): string | null {
       if (jarak(u.x, u.y, s.x, s.y) > def.radius) continue
       sembuhkan(s, def.nilai, dunia)
     }
+    if (def.isiAmarah) tambahAmarah(dunia, u.tim, def.isiAmarah)
   } else {
     // Iterasi mundur: lukaiUnit bisa menghapus unit dari array.
     for (let i = dunia.unit.length - 1; i >= 0; i--) {

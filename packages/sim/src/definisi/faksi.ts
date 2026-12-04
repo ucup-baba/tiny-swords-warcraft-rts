@@ -14,6 +14,8 @@ export interface DefFaksi {
   hero: readonly PeranHero[]
   /** Fungsi bangunan → kunci bangunan faksi ini. */
   bangunan: Record<FungsiBangunan, JenisBangunan>
+  /** Mekanik khusus: Rampasan + Genderang Perang (spec Orc §4). */
+  penjarah: boolean
 }
 
 export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
@@ -25,6 +27,7 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
       pusat: 'castle', supply: 'house', produksi1: 'barracks', produksi2: 'archery',
       produksi3: 'monastery', pertahanan: 'tower', altar: 'altar',
     },
+    penjarah: false,
   },
   orc: {
     nama: 'Orc',
@@ -34,6 +37,7 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
       pusat: 'orcBenteng', supply: 'orcPondok', produksi1: 'orcBarak', produksi2: 'orcArena',
       produksi3: 'orcPondokDukun', pertahanan: 'orcMenara', altar: 'orcAltar',
     },
+    penjarah: true,
   },
 }
 

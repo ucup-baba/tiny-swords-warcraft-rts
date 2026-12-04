@@ -12,6 +12,7 @@ import type { Bangunan, Dunia, Unit } from '../tipe.js'
 import { adalahUnit, bermusuhan, cariUnit, jarak, musuhTerdekat, sekutu } from '../util.js'
 import { peranGoblin } from './goblin.js'
 import { jangkauanEfektif, langkahMenuju } from './gerak.js'
+import { hadiahCamp, kerusakanTerjadi, pengaliGenderang } from './orc.js'
 
 /** XP hero per unit musuh yang dibunuh. Goblin punya tabelnya sendiri (PRD §10.4). */
 const XP_BUNUH: Record<KategoriUnit, number> = {
@@ -54,7 +55,9 @@ export function lukaiUnit(
   const baju: JenisBaju = UNIT[target.peran].baju
 
   const besar = kerusakanAkhir(dunia, dmg, serangan, pembunuh, baju, target.tim)
+  const hpSebelum = target.hp
   target.hp -= besar
+  kerusakanTerjadi(dunia, pembunuh, target.tim, target.x, target.y, Math.min(besar, Math.max(0, hpSebelum)), false)
   if (besar >= 0.5) {
     dunia.kejadian.push({
       jenis: 'unitLuka', id: target.id, tim: target.tim, x: target.x, y: target.y,
@@ -71,9 +74,9 @@ export function lukaiUnit(
   // diangkut Pawn, berbeda dari tambang.
   if (target.tim === 'neutral' && pembunuh && pembunuh !== 'neutral') {
     const peran = peranGoblin(target)
-    const def = GOBLIN[peran]
-    dunia.tim[pembunuh].sumberDaya.gold += def.gold
-    dunia.tim[pembunuh].statistik.goldTerkumpul += def.gold
+    const gold = hadiahCamp(dunia, pembunuh, GOBLIN[peran].gold)
+    dunia.tim[pembunuh].sumberDaya.gold += gold
+    dunia.tim[pembunuh].statistik.goldTerkumpul += gold
     const camp = dunia.camp.find((c) => c.id === target.campId)
     if (camp) camp.pembunuhTerakhir = pembunuh
   }
@@ -190,7 +193,9 @@ export function lukaiBangunan(
   const besar = jenisSerangan
     ? kerusakanAkhir(dunia, dmg, jenisSerangan, penyerang, 'bangunan', b.tim)
     : dmg * KETAHANAN_BANGUNAN
+  const hpSebelum = b.hp
   b.hp -= besar
+  kerusakanTerjadi(dunia, penyerang, b.tim, b.x, b.y, Math.min(besar, Math.max(0, hpSebelum)), true)
   if (besar >= 0.5) {
     dunia.kejadian.push({
       jenis: 'bangunanLuka', id: b.id, tim: b.tim, x: b.x, y: b.y,
@@ -329,17 +334,27 @@ function seranganKena(dunia: Dunia, u: Unit, target: Unit | Bangunan): void {
   u.sudutSerang = Math.atan2(target.y - u.y, target.x - u.x)
 
   if (def.area) {
-    tembak(dunia, u.tim, 'orb', u.x, u.y - 30, target.x, target.y, u.dmg, true,
+    tembak(dunia, u.tim, 'orb', u.x, u.y - 30, target.x, target.y, dmgSerangan(u, adalahUnit(target)), true,
       adalahUnit(target) ? target.id : null, def.serangan)
     return
   }
   if (def.jarak > 150) {
-    tembak(dunia, u.tim, 'panah', u.x, u.y - 24, target.x, target.y, u.dmg, false,
+    tembak(dunia, u.tim, 'panah', u.x, u.y - 24, target.x, target.y, dmgSerangan(u, adalahUnit(target)), false,
       adalahUnit(target) ? target.id : null, def.serangan)
     return
   }
-  if (adalahUnit(target)) lukaiUnit(dunia, target, u.dmg, u)
-  else lukaiBangunan(dunia, target, u.dmg, u.tim, def.serangan)
+  const dmg = dmgSerangan(u, adalahUnit(target))
+  if (adalahUnit(target)) lukaiUnit(dunia, target, dmg, u)
+  else lukaiBangunan(dunia, target, dmg, u.tim, def.serangan)
+}
+
+/** DMG sebuah pukulan: Amuk saat HP rendah, pengali khusus ke bangunan (Penunggang Babi). */
+function dmgSerangan(u: Unit, keUnit: boolean): number {
+  const def = UNIT[u.peran]
+  let dmg = u.dmg
+  if (def.amuk && u.hp < u.hpMaks * def.amuk.ambangHp) dmg *= def.amuk.pengali
+  if (!keUnit && def.pengaliBangunan) dmg *= def.pengaliBangunan
+  return dmg
 }
 
 /**
@@ -384,7 +399,7 @@ export function langkahUnitTempur(dunia: Dunia, u: Unit): void {
     if (jarak(u.x, u.y, target.x, target.y) <= jangkauan) {
       if (u.jedaTimer <= 0) {
         seranganKena(dunia, u, target)
-        u.jedaTimer = u.jeda
+        u.jedaTimer = u.jeda / pengaliGenderang(dunia, u.tim)
       }
       return
     }
@@ -425,7 +440,7 @@ function langkahMonk(dunia: Dunia, u: Unit): void {
         u.aksi = 'serang'
         u.tikAksi = 0.65
         sembuhkan(pasien, u.dmg, dunia)
-        u.jedaTimer = u.jeda
+        u.jedaTimer = u.jeda / pengaliGenderang(dunia, u.tim)
       }
     } else if (u.tugas !== 'tahan') {
       langkahMenuju(dunia, u, pasien.x, pasien.y)

@@ -79,7 +79,7 @@ const JENIS_SLOT_SET = new Set<string>(['manusia', 'ai', 'kosong'])
 
 const JENIS_PERINTAH_SAH = new Set([
   'pindah', 'serangPindah', 'serang', 'stop', 'tahan', 'kumpul', 'perbaiki',
-  'bangun', 'skill', 'latih', 'batalLatih', 'rally', 'riset', 'bangkitkanHero', 'menyerah',
+  'bangun', 'skill', 'latih', 'batalLatih', 'rally', 'riset', 'bangkitkanHero', 'menyerah', 'genderang',
 ])
 
 const cmdSah = (v: unknown): boolean => {

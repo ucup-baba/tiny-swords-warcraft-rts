@@ -21,7 +21,7 @@ export type JenisRisetOrc = 'orcKapakBergerigi' | 'orcKulitTebal' | 'orcPanahBer
 
 export const UNIT_ORC: Record<PeranUnitOrc, DefUnit> = {
   orcKuli: {
-    faksi: 'orc', peranTempur: 'pekerja', pekerja: true,
+    faksi: 'orc', peranTempur: 'pekerja', pekerja: true, batasPerPusat: 8,
     nama: 'Kuli', kategori: 'pawn', dariBangunan: 'orcBenteng',
     gold: 45, kayu: 0, daging: 10, pop: 1,
     hp: 100, dmg: 7, jarak: 42, jeda: 1.0, kecepatan: 132, waktuLatih: 4.5, serangan: 'tebas', baju: 'ringan',
