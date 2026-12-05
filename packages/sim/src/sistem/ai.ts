@@ -1,6 +1,6 @@
 import { DT_TETAP, type KesulitanAi, type Tim } from '@hftf/shared'
 import { BANGUNAN, SUPPLY_MAKS, type FungsiBangunan } from '../definisi/bangunan.js'
-import { adalahAltar, adalahPekerja, adalahPusat, kunciFungsi, pekerjaFaksi } from '../definisi/faksi.js'
+import { FAKSI_DEF, adalahAltar, adalahPekerja, adalahPusat, adalahSupply, kunciFungsi, pekerjaFaksi } from '../definisi/faksi.js'
 import { RISET, SEMUA_RISET, TINGKAT_MAKS, risetDi, type JenisRiset } from '../definisi/riset.js'
 import { pengali, type JenisBaju } from '../definisi/tempur.js'
 import { UNIT, type PeranUnit } from '../definisi/unit.js'
@@ -9,6 +9,17 @@ import { acakRentang, buatRng, type Rng } from '../rng.js'
 import type { Bangunan, Dunia, Unit } from '../tipe.js'
 import { bermusuhan, jarak } from '../util.js'
 import { supplyMaks, supplyTerpakai } from './ekonomi.js'
+import { AMARAH, hitungBatasUnit } from './orc.js'
+
+/**
+ * Profil faksi penjarah (Orc), di atas profil kesulitan (spec Orc §5.1, §10.2).
+ * Ambang serang dan porsi jaga sengaja 1: rancangan awal 0,7/0,8 membuat Orc
+ * menyerang sebelum pasukannya cukup dan win rate jatuh ke ±20% (uji seimbang
+ * 2026-12-05). Identitas penjarah datang dari Babi yang memburu bangunan
+ * ekonomi, camp yang diburu di semua kesulitan, dan Genderang.
+ * Kerajaan tidak memakai profil ini, jadi keputusannya tidak berubah.
+ */
+const PROFIL_PENJARAH = { ambangSerang: 1, porsiJaga: 1, minimalGenderang: 6 } as const
 
 export type Kesulitan = KesulitanAi | 'normal' | 'sulit'
 
@@ -141,8 +152,11 @@ export function langkahAi(dunia: Dunia, ai: KeadaanAi): Perintah[] {
   aturPekerja(dunia, ai, pawnKu, castle, perintah)
 
   // --- Pawn: cukup saja. Pawn berlebih memakan supply yang seharusnya pasukan.
-  if (pawnKu.length < set.pawn && sisaSupply >= 2 && castle.antrean.length < 2) {
-    perintah.push({ jenis: 'latih', bangunanId: castle.id, peran: pekerjaFaksi(dunia.tim[tim].faksi) })
+  const pekerja = pekerjaFaksi(dunia.tim[tim].faksi)
+  const batasPekerja = hitungBatasUnit(dunia, tim, pekerja)
+  const pekerjaPenuh = batasPekerja !== null && batasPekerja.jumlah >= batasPekerja.maks
+  if (pawnKu.length < set.pawn && sisaSupply >= 2 && castle.antrean.length < 2 && !pekerjaPenuh) {
+    perintah.push({ jenis: 'latih', bangunanId: castle.id, peran: pekerja })
   }
 
   aturPembangunan(dunia, ai, set, aktif, pawnKu, castle, sisaSupply, maks, perintah)
@@ -288,11 +302,15 @@ function aturPembangunan(
   const punya = (f: FungsiBangunan): number => aktif.filter((b) => BANGUNAN[b.jenis].fungsi === f).length
   const belumMentok = maks < SUPPLY_MAKS
   const hargaPusat = BANGUNAN[kunciFungsi(faksi, 'pusat')].gold
+  // Orc: Kuli mentok di batas per Benteng -> pusat kedua jadi prioritas awal.
+  const batas = hitungBatasUnit(dunia, ai.tim, pekerjaFaksi(faksi))
+  const pekerjaMentok = batas !== null && batas.jumlah >= batas.maks && set.pawn > batas.maks
 
   const perlu: FungsiBangunan | null =
     (sisaSupply < set.bantalanSupply && belumMentok) ? 'supply'
     : punya('produksi1') === 0 ? 'produksi1'
     : punya('produksi2') === 0 ? 'produksi2'
+    : (pekerjaMentok && punya('pusat') < set.maksCastle && sd.gold > hargaPusat) ? 'pusat'
     : punya('altar') === 0 ? 'altar'
     : punya('produksi3') === 0 ? 'produksi3'
     : punya('pertahanan') < Math.min(2, set.maksTower) ? 'pertahanan'
@@ -445,9 +463,21 @@ function aturMiliter(
     if (!tentaraKu.some((u) => u.id === id)) ai.penyerang.delete(id)
   }
 
+  const penjarah = FAKSI_DEF[dunia.tim[ai.tim].faksi].penjarah
+  const pengaliAmbang = penjarah ? PROFIL_PENJARAH.ambangSerang : 1
+  const pengaliJaga = penjarah ? PROFIL_PENJARAH.porsiJaga : 1
+  const buruCamp = set.burucamp || (penjarah && ai.kesulitan !== 'gampang')
+
+  // Genderang Perang: Amarah penuh dan cukup banyak pasukan sedang bertempur.
+  const o = dunia.tim[ai.tim].orc
+  if (o && o.amarah >= AMARAH.maks && o.genderangSisa <= 0) {
+    const bertempur = tentaraKu.filter((u) => u.tugas === 'serang' || u.tugas === 'serangPindah').length
+    if (bertempur >= PROFIL_PENJARAH.minimalGenderang) perintah.push({ jenis: 'genderang' })
+  }
+
   const penyerang = tentaraKu.filter((u) => ai.penyerang.has(u.id))
   const cadangan = tentaraKu.filter((u) => !ai.penyerang.has(u.id))
-  let jagaDituju = Math.max(2, Math.round(tentaraKu.length * set.porsiJaga))
+  let jagaDituju = Math.max(2, Math.round(tentaraKu.length * set.porsiJaga * pengaliJaga))
 
   // Musuh di dekat basis: semua pulang membela.
   const penyusup = dunia.unit.find(
@@ -480,7 +510,7 @@ function aturMiliter(
 
   // Eskalasi seiring waktu
   const menit = dunia.tick / 3600
-  const ambang = Math.max(3, Math.round(set.ambangSerang - Math.floor(menit / 4)))
+  const ambang = Math.max(3, Math.round(set.ambangSerang * pengaliAmbang - Math.floor(menit / 4)))
   if (menit > 10) jagaDituju = Math.max(1, Math.round(jagaDituju * 0.5))
   if (menit > 16) jagaDituju = 0
 
@@ -503,12 +533,23 @@ function aturMiliter(
     const castleLawan = bangunanLawan.filter((b) => adalahPusat(b))
     const sasaran = terdekat(castleLawan, castle) ?? terdekat(bangunanLawan, castle)
     if (sasaran) {
-      const ids = [...ai.penyerang]
-      perintah.push({ jenis: 'serangPindah', ids, x: sasaran.x, y: sasaran.y })
+      let ids = [...ai.penyerang]
+      // Penyerbu (Penunggang Babi) menjarah bangunan ekonomi lebih dulu.
+      if (penjarah) {
+        const penyerbu = tentaraKu.filter((u) => ai.penyerang.has(u.id) && UNIT[u.peran].peranTempur === 'penyerbu')
+        const ekonomi = bangunanLawan.filter((b) => adalahSupply(b))
+        const sasaranEkonomi = terdekat(ekonomi, castle) ?? terdekat(castleLawan, castle)
+        if (penyerbu.length > 0 && sasaranEkonomi) {
+          perintah.push({ jenis: 'serangPindah', ids: penyerbu.map((u) => u.id), x: sasaranEkonomi.x, y: sasaranEkonomi.y })
+          const idPenyerbu = new Set(penyerbu.map((u) => u.id))
+          ids = ids.filter((id) => !idPenyerbu.has(id))
+        }
+      }
+      if (ids.length > 0) perintah.push({ jenis: 'serangPindah', ids, x: sasaran.x, y: sasaran.y })
       const hero = tentaraKu.find((u) => u.hero && ai.penyerang.has(u.id))
       if (hero && hero.skillJeda <= 0) perintah.push({ jenis: 'skill', ids: [hero.id] })
     }
-  } else if (set.burucamp && cadangan.length >= 6) {
+  } else if (buruCamp && cadangan.length >= 6) {
     // AI Susah / Extreme memburu camp goblin terdekat untuk leveling Hero & emas ekstra.
     const campHidup = dunia.camp.filter((c) => dunia.unit.some((u) => u.campId === c.id))
     const sasaranCamp = terdekat(campHidup, castle)
