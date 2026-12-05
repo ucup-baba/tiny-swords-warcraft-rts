@@ -6,7 +6,7 @@
  *   - index.html (path relatif ./bundel.js)
  *   - bundel.js
  *   - public/font/PixelifySans.ttf
- *   - seluruh aset yang terdaftar di manifes SEMUA (@hftf/aset)
+ *   - seluruh aset yang terdaftar di manifes SEMUA dan SEMUA_FAKSI (@hftf/aset)
  *   - .nojekyll
  */
 import { createHash } from 'node:crypto'
@@ -22,7 +22,7 @@ execFileSync('pnpm', ['run', 'bangun'], { cwd: AKAR, stdio: 'inherit' })
 
 // 2. Muat manifes aset dari hasil build.
 const aset = await import('../packages/aset/dist/index.js')
-const daftarAset = [...new Set(Object.values(aset.SEMUA).map((a) => aset.url(a)))]
+const daftarAset = [...new Set(Object.values({ ...aset.SEMUA, ...aset.SEMUA_FAKSI }).map((a) => aset.url(a)))]
 
 // 3. Bersihkan & isi ulang dist-pages/
 rmSync(TUJUAN, { recursive: true, force: true })
