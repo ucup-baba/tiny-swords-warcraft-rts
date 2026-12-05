@@ -1,8 +1,9 @@
-import { adalahPeranHero } from '../definisi/faksi.js'
+import { adalahPeranHero, adalahUnitMayat } from '../definisi/faksi.js'
 import { SKILL, type PeranHero } from '../definisi/unit.js'
 import type { Dunia, Unit } from '../tipe.js'
 import { bermusuhan, jarak, sekutu } from '../util.js'
 import { dorong } from './gerak.js'
+import { bisaDisembuhkanOleh, isiJiwaSkill } from './mayat.js'
 import { tambahAmarah } from './orc.js'
 import { lukaiUnit, sembuhkan } from './tempur.js'
 
@@ -26,9 +27,13 @@ export function pakaiSkill(dunia: Dunia, u: Unit): string | null {
     for (const s of dunia.unit) {
       if (!sekutu(s.tim, u.tim, dunia)) continue
       if (jarak(u.x, u.y, s.x, s.y) > def.radius) continue
+      // Mayat Hidup hanya dipulihkan efek Mayat Hidup; Lonceng Duka hanya memulihkan Mayat Hidup.
+      if (!bisaDisembuhkanOleh(s, u)) continue
+      if (def.hanyaMayat && !adalahUnitMayat(s)) continue
       sembuhkan(s, def.nilai, dunia)
     }
     if (def.isiAmarah) tambahAmarah(dunia, u.tim, def.isiAmarah)
+    if (def.isiJiwa) isiJiwaSkill(dunia, u, def.isiJiwa)
   } else {
     // Iterasi mundur: lukaiUnit bisa menghapus unit dari array.
     for (let i = dunia.unit.length - 1; i >= 0; i--) {

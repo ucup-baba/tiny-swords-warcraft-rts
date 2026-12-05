@@ -1,4 +1,7 @@
-import { AVATAR, BANGUNAN_BLUE, HERO_BLUE, ORC, SUMBER, adalahHeroOrcAset, type Aset } from '@hftf/aset'
+import {
+  AVATAR, BANGUNAN_BLUE, HERO_BLUE, ORC, PADANAN_BANGUNAN_MAYAT, SUMBER, adalahBangunanMayatAset, adalahHeroOrcAset,
+  cermin, potretMayat, type Aset,
+} from '@hftf/aset'
 import { WARNA_TIM, type Tim } from '@hftf/shared'
 import {
   AMARAH, BANGUNAN, DETIK_TUMBUH_POHON, KAYU_POHON_BARU, NAMA_BAJU, NAMA_SERANGAN, REVIVE, RISET, SKILL, TINGKAT_MAKS, UNIT,
@@ -65,11 +68,13 @@ const URUTAN_FILTER: readonly { kunci: FilterUnit; label: string; peranPotret: s
 /** Potret cadangan hero faksi mana pun (bila penyedia potret belum siap). */
 function asetPotretHero(peran: string): Aset {
   if (adalahHeroOrcAset(peran)) return ORC.potret.blue[peran]
+  if (peran === 'mhRajaNisan' || peran === 'mhPenenunKabut' || peran === 'mhPenarikLonceng') return potretMayat(peran)
   return HERO_BLUE[peran as keyof typeof HERO_BLUE]?.potret ?? AVATAR['avatar01']!
 }
 
 /** Ikon cadangan bangunan faksi mana pun. */
 function asetIkonBangunan(jenis: string): Aset {
+  if (adalahBangunanMayatAset(jenis)) return cermin(BANGUNAN_BLUE[PADANAN_BANGUNAN_MAYAT[jenis]])
   const kerajaan = BANGUNAN_BLUE[jenis as keyof typeof BANGUNAN_BLUE]
   if (kerajaan) return kerajaan
   const orc = ORC.bangunan.blue[jenis as keyof (typeof ORC.bangunan)['blue']]
@@ -97,6 +102,19 @@ export function kunciFilter(u: Pick<Unit, 'peran' | 'hero'>): Exclude<FilterUnit
   if (def.kategori === 'warrior' || def.kategori === 'archer' || def.kategori === 'lancer') return def.kategori
   return 'warrior'
 }
+
+/** Label & potret tab filter untuk tim Mayat Hidup (kunci filter tetap sama). */
+const LABEL_FILTER_MAYAT: Partial<Record<FilterUnit, { label: string; peranPotret: string }>> = {
+  semua: { label: 'Semua', peranPotret: 'mhPrajurit' },
+  pawn: { label: 'Penggali', peranPotret: 'mhPenggali' },
+  warrior: { label: 'Tulang', peranPotret: 'mhPrajurit' },
+  archer: { label: 'Pemanah', peranPotret: 'mhPemanah' },
+  lancer: { label: 'Pengawal', peranPotret: 'mhPengawal' },
+  mage: { label: 'Pendeta', peranPotret: 'mhPendeta' },
+}
+
+/** Huruf singkat sumber daya ketiga di label biaya: Jiwa untuk Mayat Hidup, Daging untuk lainnya. */
+export const hurufSumberKetiga = (faksi: string): string => (faksi === 'mayat' ? 'j' : 'd')
 
 /** Label & potret tab filter untuk tim Orc (kunci filter tetap sama). */
 const LABEL_FILTER_ORC: Partial<Record<FilterUnit, { label: string; peranPotret: string }>> = {
@@ -439,9 +457,10 @@ export class Hud {
     const ss = String(detik % 60).padStart(2, '0')
     const info = WARNA_TIM[tim]
     // Nama pita mengikuti faksi: Orc memakai "WARBAND", bukan nama kerajaan.
-    const nama = dunia.tim[tim].faksi === 'orc'
+    const faksi = dunia.tim[tim].faksi
+    const nama = faksi === 'orc'
       ? `${info.kerajaan.split(' ')[0]} WARBAND`
-      : info.kerajaan
+      : faksi === 'mayat' ? `${info.kerajaan.split(' ')[0]} KAUM NISAN` : info.kerajaan
     const labelFps = fps && fps > 0 ? `${Math.round(fps)} FPS` : ''
     const kunci = `${tim}|${nama}|${mm}:${ss}|${mode}|${labelFps}`
     if (kunci === this.kunciPita) return
@@ -459,6 +478,13 @@ export class Hud {
 
   perbaruiSumberDaya(dunia: Dunia, tim: Tim): void {
     const s = dunia.tim[tim].sumberDaya
+    // Mayat Hidup: slot daging berisi Jiwa (spec Mayat Hidup §3).
+    const jiwa = dunia.tim[tim].faksi === 'mayat'
+    const kotakDaging = this.sumberEl['daging']?.parentElement
+    if (kotakDaging && kotakDaging.classList.contains('jiwa') !== jiwa) {
+      kotakDaging.classList.toggle('jiwa', jiwa)
+      kotakDaging.title = jiwa ? 'Jiwa: dari kematian di dekat bangunanmu dan aliran Makam Agung' : 'Daging'
+    }
     const nilai: Record<string, string> = {
       gold: String(Math.floor(s.gold)),
       kayu: String(Math.floor(s.kayu)),
@@ -565,7 +591,8 @@ export class Hud {
     const heroHidup = dunia.unit.find((u) => u.tim === tim && u.hero)
     const orc = dunia.tim[tim].faksi === 'orc'
     for (const asal of URUTAN_FILTER) {
-      const item = orc ? { ...asal, ...LABEL_FILTER_ORC[asal.kunci] } : asal
+      const mayat = dunia.tim[tim].faksi === 'mayat'
+      const item = orc ? { ...asal, ...LABEL_FILTER_ORC[asal.kunci] } : mayat ? { ...asal, ...LABEL_FILTER_MAYAT[asal.kunci] } : asal
       const n = hit[item.kunci]
       if (n <= 0) continue
       const btn = el('button', 'tab-unit-btn')
@@ -647,7 +674,7 @@ export class Hud {
           const kartu = this.kartu({
             ikon: this.potret(peran) ?? urlAset(AVATAR['avatar01']!, this.basis),
             nama: def.nama,
-            biaya: `${def.gold}g ${def.daging}d${def.kayu > 0 ? ` ${def.kayu}k` : ''}`,
+            biaya: `${def.gold}g ${def.daging}${hurufSumberKetiga(dunia.tim[tim].faksi)}${def.kayu > 0 ? ` ${def.kayu}k` : ''}`,
             counter: batas ? `${def.nama} ${batas.jumlah}/${batas.maks}` : `${NAMA_SERANGAN[def.serangan]} · vs ${rc.kuat}`,
             mati: !mampu || !punya || penuh,
             unit: true,
@@ -669,7 +696,7 @@ export class Hud {
           this.kisi.append(this.kartu({
             ikon: this.potret(`hero:${k.heroGugur.peran}`) ?? urlAset(asetPotretHero(k.heroGugur.peran), this.basis),
             nama: punyaAltar ? 'Bangkitkan' : 'Perlu Altar',
-            biaya: `${biayaGold}g ${REVIVE.daging}d`,
+            biaya: `${biayaGold}g ${REVIVE.daging}${hurufSumberKetiga(k.faksi)}`,
             mati: !punyaAltar || s.gold < biayaGold || s.daging < REVIVE.daging,
             klik: () => this.aksi.bangkitkanHero(),
           }))

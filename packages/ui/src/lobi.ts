@@ -1,4 +1,4 @@
-import { HERO_BLUE, ORC, adalahHeroOrcAset, type Aset } from '@hftf/aset'
+import { HERO_BLUE, ORC, adalahHeroOrcAset, potretMayat, type Aset } from '@hftf/aset'
 import {
   FAKSI, GOLD_AWAL_BAKU, GOLD_AWAL_MAKS, GOLD_AWAL_MIN, HERO_FAKSI, INFO_BIOMA, INFO_PETA, JENIS_PETA, KESULITAN_AI,
   LABEL_FAKSI, LABEL_KESULITAN, faksiDariHero,
@@ -61,7 +61,9 @@ interface SlotLobi extends KonfigSlot {
 }
 
 function asetPotretHero(peran: HeroId): Aset {
-  return adalahHeroOrcAset(peran) ? ORC.potret.blue[peran] : HERO_BLUE[peran].potret
+  if (adalahHeroOrcAset(peran)) return ORC.potret.blue[peran]
+  if (peran === 'mhRajaNisan' || peran === 'mhPenenunKabut' || peran === 'mhPenarikLonceng') return potretMayat(peran)
+  return HERO_BLUE[peran].potret
 }
 
 const DAFTAR_HERO: readonly { id: HeroId; label: string }[] = [
@@ -72,6 +74,9 @@ const DAFTAR_HERO: readonly { id: HeroId; label: string }[] = [
   { id: 'orcKepalaSuku', label: 'Gorza (Kepala Suku)' },
   { id: 'orcBilahAngin', label: 'Rakh (Bilah Angin)' },
   { id: 'orcPenenunPetir', label: 'Uzra (Penenun Petir)' },
+  { id: 'mhRajaNisan', label: 'Adrak (Raja Nisan)' },
+  { id: 'mhPenenunKabut', label: 'Selira (Penenun Kabut)' },
+  { id: 'mhPenarikLonceng', label: 'Gorm (Penarik Lonceng)' },
 ]
 
 const HERO_URUT: readonly HeroId[] = ['king', 'champion', 'knight', 'berserker', 'champion', 'knight']

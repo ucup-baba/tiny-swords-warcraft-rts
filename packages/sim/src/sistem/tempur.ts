@@ -12,6 +12,7 @@ import type { Bangunan, Dunia, Unit } from '../tipe.js'
 import { adalahUnit, bermusuhan, cariUnit, jarak, musuhTerdekat, sekutu } from '../util.js'
 import { peranGoblin } from './goblin.js'
 import { jangkauanEfektif, langkahMenuju } from './gerak.js'
+import { bisaDisembuhkanOleh, catatBangkit, jiwaDariKematian, sedotHidup } from './mayat.js'
 import { hadiahCamp, kerusakanTerjadi, pengaliGenderang } from './orc.js'
 
 /** XP hero per unit musuh yang dibunuh. Goblin punya tabelnya sendiri (PRD §10.4). */
@@ -81,6 +82,10 @@ export function lukaiUnit(
     if (camp) camp.pembunuhTerakhir = pembunuh
   }
 
+  // Mayat Hidup: Jiwa dari kematian di dekat basis, lalu antrean bangkit (spec Mayat Hidup §3–§4).
+  jiwaDariKematian(dunia, target)
+  catatBangkit(dunia, target)
+
   // Hero tidak dihapus — masuk state gugur dan menunggu Altar (PRD §11.2).
   if (target.hero) {
     k.heroHidup = null
@@ -93,7 +98,8 @@ export function lukaiUnit(
     }
     dunia.kejadian.push({ jenis: 'heroGugur', tim: target.tim, x: target.x, y: target.y })
   } else {
-    // Unit biasa menjatuhkan daging; hero TIDAK (PRD §11.2 poin 4).
+    // Unit biasa menjatuhkan daging; hero TIDAK (PRD §11.2 poin 4). Unit Mayat Hidup
+    // juga menjatuhkannya: hanya lawan yang bisa memungut (spec Mayat Hidup §3).
     dunia.daging.push({
       id: dunia.idBerikut++,
       x: target.x,
@@ -339,8 +345,10 @@ function seranganKena(dunia: Dunia, u: Unit, target: Unit | Bangunan): void {
     return
   }
   if (def.jarak > 150) {
-    tembak(dunia, u.tim, 'panah', u.x, u.y - 24, target.x, target.y, dmgSerangan(u, adalahUnit(target)), false,
+    const dmg = dmgSerangan(u, adalahUnit(target))
+    tembak(dunia, u.tim, 'panah', u.x, u.y - 24, target.x, target.y, dmg, false,
       adalahUnit(target) ? target.id : null, def.serangan)
+    if (def.sedotHidup) sedotHidup(dunia, u, dmg, (p, n) => sembuhkan(p, n, dunia))
     return
   }
   const dmg = dmgSerangan(u, adalahUnit(target))
@@ -424,6 +432,7 @@ function langkahMonk(dunia: Dunia, u: Unit): void {
 
   for (const s of dunia.unit) {
     if (!sekutu(s.tim, u.tim, dunia) || s === u || s.hp >= s.hpMaks) continue
+    if (!bisaDisembuhkanOleh(s, u)) continue
     if (jarak(u.x, u.y, s.x, s.y) > radius) continue
     const porsi = s.hp / s.hpMaks
     if (porsi < terparah) {

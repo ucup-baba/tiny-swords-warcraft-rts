@@ -6,6 +6,7 @@
 
 import type { Faksi } from '@hftf/shared'
 import type { JenisBangunan } from './bangunan.js'
+import { SKILL_MAYAT, UNIT_MAYAT, type PeranUnitMayat } from './mayat.js'
 import { SKILL_ORC, UNIT_ORC, type PeranUnitOrc } from './orc.js'
 import type { JenisBaju, JenisSerangan } from './tempur.js'
 
@@ -13,7 +14,7 @@ export type PeranUnitKerajaan =
   | 'pawn' | 'warrior' | 'archer' | 'lancer' | 'monk' | 'mage'
   | 'berserker' | 'king' | 'knight' | 'champion'
 
-export type PeranUnit = PeranUnitKerajaan | PeranUnitOrc
+export type PeranUnit = PeranUnitKerajaan | PeranUnitOrc | PeranUnitMayat
 
 /**
  * Peran taktis sebuah unit, dipakai sim/AI alih-alih nama unit. Dengan begini
@@ -35,6 +36,10 @@ export interface DefUnit {
   pengaliBangunan?: number
   /** Batas jumlah unit ini per bangunan pusat aktif (Kuli Orc: 8). */
   batasPerPusat?: number
+  /** Bangkit sekali setelah mati (Mayat Hidup, spec §4). */
+  bangkit?: { porsiHp: number; jedaTick: number }
+  /** Saat menembak, kawan Mayat Hidup terparah dalam radius pulih porsi × dmg (Pendeta Ratap). */
+  sedotHidup?: { porsi: number; radius: number }
   kategori: KategoriUnit
   /** Bangunan tempat dilatih. null = tidak bisa dilatih (hero awal). */
   dariBangunan: JenisBangunan | null
@@ -130,12 +135,14 @@ export const UNIT: Record<PeranUnit, DefUnit> = {
     hero: true,
   },
   ...UNIT_ORC,
+  ...UNIT_MAYAT,
 }
 
 export const UNIT_REGULER: readonly PeranUnit[] = ['pawn', 'warrior', 'archer', 'lancer', 'monk', 'mage']
 export const UNIT_HERO: readonly PeranUnit[] = ['berserker', 'king', 'knight', 'champion']
 
 export type PeranHero = 'berserker' | 'king' | 'knight' | 'champion' | 'orcKepalaSuku' | 'orcBilahAngin' | 'orcPenenunPetir'
+  | 'mhRajaNisan' | 'mhPenenunKabut' | 'mhPenarikLonceng'
 
 /** Skill aktif [Q] tiap hero (PRD §4B). */
 export interface DefSkill {
@@ -148,6 +155,10 @@ export interface DefSkill {
   dorongan?: number
   /** Tambahan Amarah tim saat skill dipakai (Raungan Perang Orc). */
   isiAmarah?: number
+  /** Penyembuhan hanya untuk unit Mayat Hidup (Lonceng Duka). */
+  hanyaMayat?: boolean
+  /** Tambahan Jiwa tim saat skill dipakai (Lonceng Duka). */
+  isiJiwa?: number
 }
 
 export const SKILL: Record<PeranHero, DefSkill> = {
@@ -156,6 +167,7 @@ export const SKILL: Record<PeranHero, DefSkill> = {
   knight: { nama: 'Jousting Charge', jeda: 10, radius: 140, nilai: 95, dorongan: 120 },
   champion: { nama: 'Titan Cleave', jeda: 10, radius: 160, nilai: 85, dorongan: 40 },
   ...SKILL_ORC,
+  ...SKILL_MAYAT,
 }
 
 /** Progresi level hero (PRD §4B: Lv 1-5). */

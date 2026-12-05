@@ -148,6 +148,8 @@ export interface Unit {
   level: number
   xp: number
   skillJeda: number
+  /** Mayat Hidup: unit ini sudah pernah bangkit, jadi kematian berikutnya permanen. */
+  sudahBangkit?: boolean
 }
 
 export interface Pohon {
@@ -272,6 +274,16 @@ export interface KeadaanTim {
   menyerah: boolean
   /** Keadaan mekanik Orc (Rampasan & Genderang Perang). null untuk faksi lain. */
   orc: KeadaanOrc | null
+  /** Keadaan mekanik Mayat Hidup (Jiwa & Bangkit). null untuk faksi lain. */
+  mayat: KeadaanMayat | null
+}
+
+/** Spec faksi Mayat Hidup §3–§4. */
+export interface KeadaanMayat {
+  /** Unit yang menunggu bangkit, dihitung mundur per tick. */
+  antreBangkit: { peran: PeranUnit; x: number; y: number; sisaTick: number }[]
+  /** Statistik: total Jiwa yang terkumpul. */
+  jiwaTerkumpul: number
 }
 
 /** Spec faksi Orc §4. Semua angka dihitung dengan DT_TETAP. */
@@ -349,4 +361,6 @@ export type Kejadian =
   | { jenis: 'campRespawn'; campId: number; x: number; y: number }
   | { jenis: 'matchSelesai'; hasil: HasilMatch }
   | { jenis: 'rampasan'; tim: Tim; gold: number; daging: number; x: number; y: number }
+  | { jenis: 'jiwa'; tim: Tim; jumlah: number; x: number; y: number }
+  | { jenis: 'bangkit'; tim: Tim; id: number; x: number; y: number }
   | { jenis: 'genderang'; tim: Tim }

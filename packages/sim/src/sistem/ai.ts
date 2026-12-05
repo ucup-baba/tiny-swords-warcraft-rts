@@ -226,8 +226,12 @@ function aturPekerja(
     kayu: sd.kayu / harga.kayu,
     daging: sd.daging / harga.daging,
   }
+  // Mayat Hidup tidak memanen daging: Jiwa datang dari kematian dan Makam (spec Mayat Hidup §3).
+  const jenisPanen = FAKSI_DEF[dunia.tim[ai.tim].faksi].mayat
+    ? (['gold', 'kayu'] as const)
+    : (['gold', 'kayu', 'daging'] as const)
   let butuh: 'gold' | 'kayu' | 'daging' = 'gold'
-  for (const k of ['gold', 'kayu', 'daging'] as const) if (rasio[k] < rasio[butuh]) butuh = k
+  for (const k of jenisPanen) if (rasio[k] < rasio[butuh]) butuh = k
 
   const kirim = (p: Unit, jenis: 'gold' | 'kayu' | 'daging'): boolean => {
     const sasaran =

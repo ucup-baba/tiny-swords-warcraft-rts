@@ -14,6 +14,7 @@ import { antreLatih, batalLatih, langkahBangunan, mulaiRevive, mulaiRiset } from
 import { buatDomba, langkahDombaJalan } from './sistem/domba.js'
 import { bayar } from './sistem/ekonomi.js'
 import { pakaiSkill } from './sistem/hero.js'
+import { keadaanMayatUntuk, langkahMayat } from './sistem/mayat.js'
 import { keadaanOrcUntuk, langkahOrc, pukulGenderang } from './sistem/orc.js'
 import { KAYU_POHON_BARU, langkahPawn } from './sistem/pekerja.js'
 import { buatBangunan, buatUnit } from './sistem/spawn.js'
@@ -58,6 +59,7 @@ function keadaanTim(hero: PeranHero, goldAwal = GOLD_AWAL_BAKU): KeadaanTim {
     matiEkonomiDetik: 0,
     menyerah: false,
     orc: keadaanOrcUntuk(faksiDariHero(hero)),
+    mayat: keadaanMayatUntuk(faksiDariHero(hero)),
   }
 }
 
@@ -851,6 +853,7 @@ export function langkah(dunia: Dunia): void {
   pisahUnit(dunia)
   langkahProyektil(dunia)
   langkahOrc(dunia)
+  langkahMayat(dunia)
 
   // Daging yang tergeletak membusuk supaya peta tidak penuh.
   for (let i = dunia.daging.length - 1; i >= 0; i--) {

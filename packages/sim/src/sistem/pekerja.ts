@@ -6,6 +6,7 @@ import type { Dunia, Unit } from '../tipe.js'
 import { castleTerdekat, jarak } from '../util.js'
 import { PANEN, terima } from './ekonomi.js'
 import { batalkanJalur, langkahMenuju } from './gerak.js'
+import { bisaMemanenDaging } from './mayat.js'
 import { langkahUnitTempur } from './tempur.js'
 
 const JANGKAUAN_PANEN = 58
@@ -38,6 +39,11 @@ function hadapKe(u: Unit, tx: number): void {
 }
 
 export function langkahPawn(dunia: Dunia, u: Unit): void {
+  // Penggali Kubur tidak berburu domba atau memungut daging (spec Mayat Hidup §3).
+  if ((u.tugas === 'gembala' || u.tugas === 'pungut') && !bisaMemanenDaging(u)) {
+    u.tugas = 'diam'
+    u.targetId = null
+  }
   switch (u.tugas) {
     case 'tebang': return panenPohon(dunia, u)
     case 'tambang': return panenTambang(dunia, u)
@@ -101,7 +107,7 @@ function cariSumberBerikut(
       u.tikPanen = 0
       return true
     }
-  } else {
+  } else if (bisaMemanenDaging(u)) {
     // Prioritaskan daging jatuh medan perang yang dekat, lalu domba ternak.
     const dg = pilihTerdekat(dunia.daging, RADIUS_AUTO_DAGING)
     if (dg) {
