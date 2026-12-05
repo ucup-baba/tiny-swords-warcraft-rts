@@ -16,6 +16,7 @@ import { bayar } from './sistem/ekonomi.js'
 import { pakaiSkill } from './sistem/hero.js'
 import { keadaanMayatUntuk, langkahMayat } from './sistem/mayat.js'
 import { keadaanOrcUntuk, langkahOrc, pukulGenderang } from './sistem/orc.js'
+import { langkahRobot } from './sistem/robot.js'
 import { KAYU_POHON_BARU, langkahPawn } from './sistem/pekerja.js'
 import { buatBangunan, buatUnit } from './sistem/spawn.js'
 import { langkahAkhir } from './sistem/akhir.js'
@@ -854,6 +855,7 @@ export function langkah(dunia: Dunia): void {
   langkahProyektil(dunia)
   langkahOrc(dunia)
   langkahMayat(dunia)
+  langkahRobot(dunia)
 
   // Daging yang tergeletak membusuk supaya peta tidak penuh.
   for (let i = dunia.daging.length - 1; i >= 0; i--) {

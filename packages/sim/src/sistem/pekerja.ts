@@ -6,7 +6,7 @@ import type { Dunia, Unit } from '../tipe.js'
 import { castleTerdekat, jarak } from '../util.js'
 import { PANEN, terima } from './ekonomi.js'
 import { batalkanJalur, langkahMenuju } from './gerak.js'
-import { bisaMemanenDaging } from './mayat.js'
+import { bisaMemanenDaging } from '../definisi/faksi.js'
 import { langkahUnitTempur } from './tempur.js'
 
 const JANGKAUAN_PANEN = 58

@@ -227,7 +227,7 @@ function aturPekerja(
     daging: sd.daging / harga.daging,
   }
   // Mayat Hidup tidak memanen daging: Jiwa datang dari kematian dan Makam (spec Mayat Hidup §3).
-  const jenisPanen = FAKSI_DEF[dunia.tim[ai.tim].faksi].mayat
+  const jenisPanen = FAKSI_DEF[dunia.tim[ai.tim].faksi].tanpaDaging
     ? (['gold', 'kayu'] as const)
     : (['gold', 'kayu', 'daging'] as const)
   let butuh: 'gold' | 'kayu' | 'daging' = 'gold'
@@ -338,8 +338,11 @@ function aturPembangunan(
     (b) => b.fase !== 'hancur' && adalahPusat(b) && b.tim !== 'neutral' && bermusuhan(ai.tim, b.tim, dunia),
   )
   const musuh = terdekat(semuaCastleMusuh, castle)
-  let x = castle.x + acakRentang(ai.rng, -420, 420)
-  let y = castle.y + acakRentang(ai.rng, -420, 420)
+  // Faksi berjaringan daya menaruh bangunan lebih rapat supaya tetap di dalam jaringan.
+  const rapat = FAKSI_DEF[dunia.tim[ai.tim].faksi].jaringanDaya
+  const sebar = rapat ? 300 : 420
+  let x = castle.x + acakRentang(ai.rng, -sebar, sebar)
+  let y = castle.y + acakRentang(ai.rng, -sebar, sebar)
   if (perlu === 'pusat') {
     // Dekat tambang terjauh dari castle utama, tapi tidak di sisi musuh.
     let terbaik: { x: number; y: number } | null = null
@@ -361,8 +364,10 @@ function aturPembangunan(
     const dx = musuh.x - castle.x
     const dy = musuh.y - castle.y
     const d = Math.hypot(dx, dy) || 1
-    x = castle.x + (dx / d) * 380 + acakRentang(ai.rng, -140, 140)
-    y = castle.y + (dy / d) * 380 + acakRentang(ai.rng, -140, 140)
+    const maju = rapat ? 260 : 380
+    const geser = rapat ? 90 : 140
+    x = castle.x + (dx / d) * maju + acakRentang(ai.rng, -geser, geser)
+    y = castle.y + (dy / d) * maju + acakRentang(ai.rng, -geser, geser)
   }
   perintah.push({ jenis: 'bangun', ids: [pembangun.id], bangunan: jenisPerlu, x, y })
 }

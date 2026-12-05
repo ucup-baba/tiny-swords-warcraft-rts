@@ -4,6 +4,7 @@
 import type { Faksi } from '@hftf/shared'
 import { BANGUNAN_MAYAT, type JenisBangunanMayat } from './mayat.js'
 import { BANGUNAN_ORC, type JenisBangunanOrc } from './orc.js'
+import { BANGUNAN_ROBOT, type JenisBangunanRobot } from './robot.js'
 import type { PeranUnit } from './unit.js'
 
 export type JenisBangunanKerajaan =
@@ -15,7 +16,7 @@ export type JenisBangunanKerajaan =
   | 'tower'
   | 'altar'
 
-export type JenisBangunan = JenisBangunanKerajaan | JenisBangunanOrc | JenisBangunanMayat
+export type JenisBangunan = JenisBangunanKerajaan | JenisBangunanOrc | JenisBangunanMayat | JenisBangunanRobot
 
 /**
  * Fungsi bangunan dalam faksinya. Sim, AI, dan HUD bertanya lewat fungsi ini,
@@ -89,6 +90,7 @@ export const BANGUNAN: Record<JenisBangunan, DefBangunan> = {
   },
   ...BANGUNAN_ORC,
   ...BANGUNAN_MAYAT,
+  ...BANGUNAN_ROBOT,
 }
 
 export const URUTAN_BANGUN: readonly JenisBangunan[] = [

@@ -88,7 +88,7 @@ export const UNIT_MAYAT: Record<PeranUnitMayat, DefUnit> = {
 export const SKILL_MAYAT: Record<PeranHeroMayat, DefSkill> = {
   mhRajaNisan: { nama: 'Hantaman Nisan', jeda: 10, radius: 140, nilai: 90, dorongan: 40 },
   mhPenenunKabut: { nama: 'Kabut Ratap', jeda: 11, radius: 180, nilai: 85 },
-  mhPenarikLonceng: { nama: 'Lonceng Duka', jeda: 11, radius: 220, nilai: 60, menyembuhkan: true, hanyaMayat: true, isiJiwa: 20 },
+  mhPenarikLonceng: { nama: 'Lonceng Duka', jeda: 11, radius: 220, nilai: 60, menyembuhkan: true, isiSumber3: 20 },
 }
 
 // HP bangunan -15% dan menara lebih lemah: AI Mayat Hidup cenderung bertahan dan

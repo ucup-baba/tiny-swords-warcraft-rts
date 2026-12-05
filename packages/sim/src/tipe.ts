@@ -65,6 +65,8 @@ export interface Bangunan {
   jedaDomba: number
   /** Riset yang sedang dikerjakan di bangunan ini (PRD §20). */
   riset: { jenis: JenisRiset; sisaDetik: number } | null
+  /** Robot: di luar jaringan daya, jadi antrean/riset/revive berhenti dan menara diam. */
+  tanpaDaya?: boolean
 }
 
 export type TugasUnit =

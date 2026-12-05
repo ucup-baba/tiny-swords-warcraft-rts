@@ -39,6 +39,7 @@ export function hashDunia(dunia: Dunia): string {
 
   for (const b of dunia.bangunan) {
     serap(`B${b.id},${b.tim},${b.jenis},${n(b.x)},${n(b.y)},${n(b.hp)},${b.fase},${n(b.sisaBangun)},${b.antrean.length};`)
+    if (b.tanpaDaya) serap('~')
   }
   for (const u of dunia.unit) {
     serap(`U${u.id},${u.tim},${u.peran},${n(u.x)},${n(u.y)},${n(u.hp)},${u.tugas},${u.targetId ?? '-'},`)
