@@ -93,18 +93,20 @@ export const LABEL_KESULITAN: Record<KesulitanAi, string> = {
 
 export type JenisSlot = 'manusia' | 'ai' | 'kosong'
 /** Faksi yang bisa dimainkan (lihat docs/faksi/README.md). */
-export const FAKSI = ['kerajaan', 'orc'] as const
+export const FAKSI = ['kerajaan', 'orc', 'mayat'] as const
 export type Faksi = (typeof FAKSI)[number]
 
 export const LABEL_FAKSI: Record<Faksi, string> = {
   kerajaan: 'Kerajaan',
   orc: 'Orc',
+  mayat: 'Mayat Hidup',
 }
 
 /** Hero per faksi, urutan pertama adalah pilihan bawaan. */
 export const HERO_FAKSI = {
   kerajaan: ['king', 'champion', 'knight', 'berserker'],
   orc: ['orcKepalaSuku', 'orcBilahAngin', 'orcPenenunPetir'],
+  mayat: ['mhRajaNisan', 'mhPenenunKabut', 'mhPenarikLonceng'],
 } as const satisfies Record<Faksi, readonly string[]>
 
 export type HeroId = (typeof HERO_FAKSI)[Faksi][number]

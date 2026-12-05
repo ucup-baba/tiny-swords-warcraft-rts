@@ -1,5 +1,6 @@
 import type { Faksi } from '@hftf/shared'
 import type { JenisBangunan } from './bangunan.js'
+import { RISET_MAYAT, type JenisRisetMayat } from './mayat.js'
 import { RISET_ORC, type JenisRisetOrc } from './orc.js'
 import type { JenisSerangan } from './tempur.js'
 
@@ -10,7 +11,7 @@ import type { JenisSerangan } from './tempur.js'
  * menit ke-2 sama kuatnya dengan pasukan menit ke-20, jadi satu-satunya cara
  * menang adalah menyerang lebih dulu.
  */
-export type JenisRiset = 'senjataTajam' | 'bajuZirah' | 'busurLentur' | 'fokusArkana' | JenisRisetOrc
+export type JenisRiset = 'senjataTajam' | 'bajuZirah' | 'busurLentur' | 'fokusArkana' | JenisRisetOrc | JenisRisetMayat
 
 export interface TingkatRiset {
   gold: number
@@ -80,6 +81,7 @@ export const RISET: Record<JenisRiset, DefRiset> = {
     ],
   },
   ...RISET_ORC,
+  ...RISET_MAYAT,
 }
 
 export const SEMUA_RISET = Object.keys(RISET) as JenisRiset[]

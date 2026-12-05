@@ -16,6 +16,8 @@ export interface DefFaksi {
   bangunan: Record<FungsiBangunan, JenisBangunan>
   /** Mekanik khusus: Rampasan + Genderang Perang (spec Orc §4). */
   penjarah: boolean
+  /** Mekanik khusus: Jiwa, Bangkit sekali, tidak bisa disembuhkan biasa (spec Mayat Hidup). */
+  mayat: boolean
   /** Unit non-hero yang bisa dilatih, urut seperti kartu Pasukan. */
   unitReguler: readonly PeranUnit[]
 }
@@ -30,6 +32,7 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
       produksi3: 'monastery', pertahanan: 'tower', altar: 'altar',
     },
     penjarah: false,
+    mayat: false,
     unitReguler: UNIT_REGULER,
   },
   orc: {
@@ -41,7 +44,20 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
       produksi3: 'orcPondokDukun', pertahanan: 'orcMenara', altar: 'orcAltar',
     },
     penjarah: true,
+    mayat: false,
     unitReguler: ['orcKuli', 'orcPrajurit', 'orcPengamuk', 'orcPemburu', 'orcBabi', 'orcDukun'],
+  },
+  mayat: {
+    nama: 'Mayat Hidup',
+    pekerja: 'mhPenggali',
+    hero: HERO_FAKSI.mayat,
+    bangunan: {
+      pusat: 'mhMakam', supply: 'mhNisan', produksi1: 'mhRuangTulang', produksi2: 'mhLorong',
+      produksi3: 'mhKapel', pertahanan: 'mhMenara', altar: 'mhAltar',
+    },
+    penjarah: false,
+    mayat: true,
+    unitReguler: ['mhPenggali', 'mhPrajurit', 'mhPemanah', 'mhPengawal', 'mhPendeta'],
   },
 }
 
@@ -62,6 +78,9 @@ export const unitRegulerFaksi = (faksi: Faksi): readonly PeranUnit[] => FAKSI_DE
 export const pekerjaFaksi = (faksi: Faksi): PeranUnit => FAKSI_DEF[faksi].pekerja
 
 export const heroFaksi = (faksi: Faksi): readonly PeranHero[] => FAKSI_DEF[faksi].hero
+
+/** Unit milik faksi Mayat Hidup (dari definisinya, bukan dari tim). */
+export const adalahUnitMayat = (u: { peran: PeranUnit }): boolean => FAKSI_DEF[UNIT[u.peran].faksi].mayat
 
 export const adalahPekerja = (u: { peran: PeranUnit }): boolean => UNIT[u.peran].pekerja === true
 export const adalahPeranHero = (peran: PeranUnit): peran is PeranHero => UNIT[peran].hero === true

@@ -31,6 +31,10 @@ export function hashDunia(dunia: Dunia): string {
       serap(`O${n(o.amarah)},${n(o.amarahDiamDetik)},${n(o.genderangSisa)},${n(o.rampasan.gold)},`)
       serap(`${n(o.rampasan.daging)},${o.rampasanGold},${o.rampasanDaging};`)
     }
+    if (k.mayat) {
+      serap(`M${k.mayat.jiwaTerkumpul},`)
+      for (const a of k.mayat.antreBangkit) serap(`${a.peran}@${n(a.x)},${n(a.y)},${a.sisaTick};`)
+    }
   }
 
   for (const b of dunia.bangunan) {
@@ -39,6 +43,7 @@ export function hashDunia(dunia: Dunia): string {
   for (const u of dunia.unit) {
     serap(`U${u.id},${u.tim},${u.peran},${n(u.x)},${n(u.y)},${n(u.hp)},${u.tugas},${u.targetId ?? '-'},`)
     serap(`${u.bawaanJenis ?? '-'},${u.bawaanJumlah},${u.level},${u.xp};`)
+    if (u.sudahBangkit) serap('!')
   }
   for (const p of dunia.pohon) serap(`P${p.id},${p.kayu};`)
   for (const t of dunia.tambang) serap(`T${t.id},${t.gold};`)
