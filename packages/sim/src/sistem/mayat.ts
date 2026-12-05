@@ -71,13 +71,6 @@ export function catatBangkit(dunia: Dunia, korban: Unit): boolean {
   return true
 }
 
-/** Penggali Kubur tidak memanen domba atau daging jatuh (spec §3). */
-export const bisaMemanenDaging = (u: Unit): boolean => !adalahUnitMayat(u)
-
-/** Unit Mayat Hidup hanya bisa dipulihkan efek dari faksi Mayat Hidup (spec §5). */
-export const bisaDisembuhkanOleh = (target: Unit, penyembuh: Unit): boolean =>
-  !adalahUnitMayat(target) || adalahUnitMayat(penyembuh)
-
 /** Sedot hidup Pendeta Ratap: dipanggil saat menembak (spec §5). */
 export function sedotHidup(dunia: Dunia, penembak: Unit, dmg: number, sembuhkan: (u: Unit, n: number) => void): void {
   const def = UNIT[penembak.peran].sedotHidup
@@ -96,9 +89,14 @@ export function sedotHidup(dunia: Dunia, penembak: Unit, dmg: number, sembuhkan:
   if (pasien) sembuhkan(pasien, dmg * def.porsi)
 }
 
-/** Lonceng Duka dan skill sejenis menambah Jiwa tim. */
-export function isiJiwaSkill(dunia: Dunia, hero: Unit, jumlah: number): void {
-  tambahJiwa(dunia, hero.tim, jumlah, hero.x, hero.y)
+/**
+ * Skill yang mengisi sumber ke-3 (Lonceng Duka, Lonjakan Daya). Tim Mayat Hidup
+ * mencatatnya sebagai Jiwa; faksi lain menambah slot daging langsung (Energi Robot).
+ */
+export function isiSumber3Skill(dunia: Dunia, hero: Unit, jumlah: number): void {
+  const k = dunia.tim[hero.tim]
+  if (k.mayat) tambahJiwa(dunia, hero.tim, jumlah, hero.x, hero.y)
+  else k.sumberDaya.daging += jumlah
 }
 
 export function langkahMayat(dunia: Dunia): void {

@@ -226,6 +226,8 @@ img, canvas { image-rendering: pixelated; }
 .sumber img { width: 24px; height: 24px; flex: none; object-fit: contain; }
 .sumber.jiwa img { filter: hue-rotate(95deg) saturate(1.6) brightness(1.15); }
 .sumber.jiwa span { color: #b8f58c; }
+.sumber.energi img { filter: hue-rotate(160deg) saturate(1.8) brightness(1.2); }
+.sumber.energi span { color: #8ff0ff; }
 
 /* Panel Orc melayang di atas peta, di bawah pita status: sidebar tidak muat
    satu baris lagi tanpa memotong kartu bangunan ke-7. */

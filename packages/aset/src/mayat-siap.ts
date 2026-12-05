@@ -1,5 +1,5 @@
-// DIBUAT OTOMATIS oleh scripts/salin-aset-mayat.mjs — jangan diedit tangan.
-// Sheet Mayat Hidup yang sudah dicat ulang dan lolos scripts/periksa-gaya.py.
+// DIBUAT OTOMATIS oleh scripts/salin-aset-faksi.mjs mayat — jangan diedit tangan.
+// Sheet MayatHidup yang sudah dicat ulang dan lolos scripts/periksa-gaya.py.
 
 export const SIAP_MAYAT: readonly { file: string; fw: number; fh: number; kolom: number; baris: number }[] = [
   { file: 'MayatHidup/custom/Buildings/Altar_Blue.png', fw: 192, fh: 256, kolom: 1, baris: 1 },

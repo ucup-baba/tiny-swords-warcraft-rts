@@ -2,7 +2,8 @@ import {
   BANGUNAN_BLUE, BANGUNAN_FASE, BANGUNAN_RED, BANGUNAN_U010_WARNA, BARIS,
   BARIS_ORC, HERO_BLUE, HERO_RED, KURSOR, ORC, PAWN_FREE, SUMBER, TAG_KULI, UNIT_BLUE, UNIT_RED, UNIT_U010_WARNA,
   WARNA_ORC, WARNA_ORC_BANGUNAN, type Aset, type PeranHeroAset, type WarnaOrc, type WarnaOrcBangunan,
-  PADANAN_BANGUNAN_MAYAT, PADANAN_UNIT_MAYAT, adalahBangunanMayatAset, adalahUnitMayatAset, cermin, potretMayat,
+  adalahBangunanCerminAset, adalahHeroMonkCermin, adalahUnitCerminAset, cermin, padananBangunanCermin,
+  padananUnitCermin, potretCermin,
 } from '@hftf/aset'
 import {
   Efek, LapisanFog, Minimap, PeremajaTerrain, batasiKamera, buatKamera, buatKursorAksi,
@@ -19,6 +20,7 @@ import {
 import {
   AMARAH, BANGUNAN, REVIVE, RISET, TINGKAT_MAKS, UNIT, adalahAltar, adalahPekerja, buatAi, buatDunia, buatSnapshot, langkahAi, langkahBanyak,
   hitungFog, supplyMaks, supplyTerpakai, terapkanPerintah, terapkanSnapshot, timMenang,
+  DAYA, adalahSumberDaya, butuhDaya, dalamJaringan, pakaiJaringanDaya,
   type Bangunan, type Dunia, type JenisRiset, type KeadaanAi, type PeranUnit, type Perintah, type Snapshot, type Unit,
 } from '@hftf/sim'
 import { Hud, Lobi, bangunGaya, buatKonfirmasi, buatMenuJeda, kunciFilter, urlAset, type FilterUnit, type ModeSentuh, type PerintahKartu } from '@hftf/ui'
@@ -529,14 +531,14 @@ class Permainan {
     }
     this.hud.pasangPotret((peran) => {
       const [awalan, kunci, ...sisa] = peran.includes(':') ? peran.split(':') : ['', peran]
-      if (kunci && adalahBangunanMayatAset(kunci)) {
-        return potretDasar([awalan, PADANAN_BANGUNAN_MAYAT[kunci], ...sisa].join(':'), (a) => cermin(a))
+      if (kunci && adalahBangunanCerminAset(kunci)) {
+        return potretDasar([awalan, padananBangunanCermin(kunci), ...sisa].join(':'), (a) => cermin(a, kunci))
       }
-      if (kunci && adalahUnitMayatAset(kunci)) {
-        const pd = PADANAN_UNIT_MAYAT[kunci]
+      if (kunci && adalahUnitCerminAset(kunci)) {
+        const pd = padananUnitCermin(kunci)
         if (awalan === 'hero') {
-          if (kunci === 'mhPenenunKabut') return potongSprite(potretMayat(kunci), 0, 64, tint(timAktif))
-          return potretDasar(`hero:${pd}`, (a) => cermin(a))
+          if (adalahHeroMonkCermin(kunci)) return potongSprite(potretCermin(kunci as 'mhPenenunKabut' | 'rbPenyambung'), 0, 64, tint(timAktif))
+          return potretDasar(`hero:${pd}`, (a) => cermin(a, kunci))
         }
         return potretDasar(pd, (a) => cermin(a, kunci))
       }
@@ -1340,8 +1342,22 @@ class Permainan {
       const jenis = this.input.hantuBangun as keyof typeof BANGUNAN
       const def = BANGUNAN[jenis]
       const sah = bolehTaruh(this.dunia, jenis, this.input.mouse.wx, this.input.mouse.wy)
+      const pakaiDaya = pakaiJaringanDaya({ jenis })
+      if (pakaiDaya) {
+        // Robot: tampilkan jangkauan sumber daya milik sendiri (spec Robot §4).
+        ctx.globalAlpha = 0.18
+        ctx.fillStyle = '#7ff3ff'
+        for (const s of this.dunia.bangunan) {
+          if (s.tim !== this.timSaya || !adalahSumberDaya(s)) continue
+          ctx.beginPath()
+          ctx.arc(s.x, s.y, DAYA.radius, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      const tanpaDaya = pakaiDaya && butuhDaya({ jenis }) &&
+        !dalamJaringan(this.dunia, this.timSaya, this.input.mouse.wx, this.input.mouse.wy)
       ctx.globalAlpha = 0.5
-      ctx.fillStyle = sah ? '#6fd36f' : '#e05a4a'
+      ctx.fillStyle = !sah ? '#e05a4a' : tanpaDaya ? '#e0b83a' : '#6fd36f'
       ctx.fillRect(this.input.mouse.wx - def.w / 2, this.input.mouse.wy - def.h * 0.5, def.w, def.h * 0.6)
       ctx.globalAlpha = 1
     }

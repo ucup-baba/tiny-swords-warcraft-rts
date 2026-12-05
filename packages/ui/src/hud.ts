@@ -1,6 +1,6 @@
 import {
-  AVATAR, BANGUNAN_BLUE, HERO_BLUE, ORC, PADANAN_BANGUNAN_MAYAT, SUMBER, adalahBangunanMayatAset, adalahHeroOrcAset,
-  cermin, potretMayat, type Aset,
+  AVATAR, BANGUNAN_BLUE, HERO_BLUE, ORC, SUMBER, adalahBangunanCerminAset, adalahHeroCerminAset, adalahHeroOrcAset,
+  cermin, padananBangunanCermin, potretCermin, type Aset,
 } from '@hftf/aset'
 import { WARNA_TIM, type Tim } from '@hftf/shared'
 import {
@@ -68,13 +68,13 @@ const URUTAN_FILTER: readonly { kunci: FilterUnit; label: string; peranPotret: s
 /** Potret cadangan hero faksi mana pun (bila penyedia potret belum siap). */
 function asetPotretHero(peran: string): Aset {
   if (adalahHeroOrcAset(peran)) return ORC.potret.blue[peran]
-  if (peran === 'mhRajaNisan' || peran === 'mhPenenunKabut' || peran === 'mhPenarikLonceng') return potretMayat(peran)
+  if (adalahHeroCerminAset(peran)) return potretCermin(peran)
   return HERO_BLUE[peran as keyof typeof HERO_BLUE]?.potret ?? AVATAR['avatar01']!
 }
 
 /** Ikon cadangan bangunan faksi mana pun. */
 function asetIkonBangunan(jenis: string): Aset {
-  if (adalahBangunanMayatAset(jenis)) return cermin(BANGUNAN_BLUE[PADANAN_BANGUNAN_MAYAT[jenis]])
+  if (adalahBangunanCerminAset(jenis)) return cermin(BANGUNAN_BLUE[padananBangunanCermin(jenis)], jenis)
   const kerajaan = BANGUNAN_BLUE[jenis as keyof typeof BANGUNAN_BLUE]
   if (kerajaan) return kerajaan
   const orc = ORC.bangunan.blue[jenis as keyof (typeof ORC.bangunan)['blue']]
@@ -113,8 +113,27 @@ const LABEL_FILTER_MAYAT: Partial<Record<FilterUnit, { label: string; peranPotre
   mage: { label: 'Pendeta', peranPotret: 'mhPendeta' },
 }
 
-/** Huruf singkat sumber daya ketiga di label biaya: Jiwa untuk Mayat Hidup, Daging untuk lainnya. */
-export const hurufSumberKetiga = (faksi: string): string => (faksi === 'mayat' ? 'j' : 'd')
+/** Label & potret tab filter untuk tim Robot (kunci filter tetap sama). */
+const LABEL_FILTER_ROBOT: Partial<Record<FilterUnit, { label: string; peranPotret: string }>> = {
+  semua: { label: 'Semua', peranPotret: 'rbPenjaga' },
+  pawn: { label: 'Rakit', peranPotret: 'rbRakit' },
+  warrior: { label: 'Penjaga', peranPotret: 'rbPenjaga' },
+  archer: { label: 'Penembak', peranPotret: 'rbPenembak' },
+  lancer: { label: 'Pendobrak', peranPotret: 'rbPendobrak' },
+  mage: { label: 'Teknisi', peranPotret: 'rbTeknisi' },
+}
+
+/** Sumber daya ketiga faksi yang tidak memakai daging (slot daging dipakai ulang). */
+const SUMBER_KETIGA: Partial<Record<string, { kelas: string; huruf: string; judul: string }>> = {
+  mayat: { kelas: 'jiwa', huruf: 'j', judul: 'Jiwa: dari kematian di dekat bangunanmu dan aliran Makam Agung' },
+  robot: { kelas: 'energi', huruf: 'e', judul: 'Energi: +1 tiap 2 detik dari Inti Pabrik dan tiap Pembangkit aktif' },
+}
+
+/** Huruf singkat sumber daya ketiga di label biaya: j (Jiwa), e (Energi), atau d (Daging). */
+export const hurufSumberKetiga = (faksi: string): string => SUMBER_KETIGA[faksi]?.huruf ?? 'd'
+
+/** Akhiran nama pita per faksi (Kerajaan memakai nama kerajaan apa adanya). */
+const PITA_FAKSI: Partial<Record<string, string>> = { orc: 'WARBAND', mayat: 'KAUM NISAN', robot: 'PABRIK BAJA' }
 
 /** Label & potret tab filter untuk tim Orc (kunci filter tetap sama). */
 const LABEL_FILTER_ORC: Partial<Record<FilterUnit, { label: string; peranPotret: string }>> = {
@@ -457,10 +476,8 @@ export class Hud {
     const ss = String(detik % 60).padStart(2, '0')
     const info = WARNA_TIM[tim]
     // Nama pita mengikuti faksi: Orc memakai "WARBAND", bukan nama kerajaan.
-    const faksi = dunia.tim[tim].faksi
-    const nama = faksi === 'orc'
-      ? `${info.kerajaan.split(' ')[0]} WARBAND`
-      : faksi === 'mayat' ? `${info.kerajaan.split(' ')[0]} KAUM NISAN` : info.kerajaan
+    const akhiran = PITA_FAKSI[dunia.tim[tim].faksi]
+    const nama = akhiran ? `${info.kerajaan.split(' ')[0]} ${akhiran}` : info.kerajaan
     const labelFps = fps && fps > 0 ? `${Math.round(fps)} FPS` : ''
     const kunci = `${tim}|${nama}|${mm}:${ss}|${mode}|${labelFps}`
     if (kunci === this.kunciPita) return
@@ -478,12 +495,14 @@ export class Hud {
 
   perbaruiSumberDaya(dunia: Dunia, tim: Tim): void {
     const s = dunia.tim[tim].sumberDaya
-    // Mayat Hidup: slot daging berisi Jiwa (spec Mayat Hidup §3).
-    const jiwa = dunia.tim[tim].faksi === 'mayat'
+    // Mayat Hidup dan Robot: slot daging berisi Jiwa/Energi (spec Mayat Hidup §3, Robot §3).
+    const ketiga = SUMBER_KETIGA[dunia.tim[tim].faksi]
     const kotakDaging = this.sumberEl['daging']?.parentElement
-    if (kotakDaging && kotakDaging.classList.contains('jiwa') !== jiwa) {
-      kotakDaging.classList.toggle('jiwa', jiwa)
-      kotakDaging.title = jiwa ? 'Jiwa: dari kematian di dekat bangunanmu dan aliran Makam Agung' : 'Daging'
+    if (kotakDaging && kotakDaging.dataset['sumber'] !== (ketiga?.kelas ?? 'daging')) {
+      for (const k of Object.values(SUMBER_KETIGA)) kotakDaging.classList.remove(k!.kelas)
+      if (ketiga) kotakDaging.classList.add(ketiga.kelas)
+      kotakDaging.dataset['sumber'] = ketiga?.kelas ?? 'daging'
+      kotakDaging.title = ketiga?.judul ?? 'Daging'
     }
     const nilai: Record<string, string> = {
       gold: String(Math.floor(s.gold)),
@@ -591,8 +610,9 @@ export class Hud {
     const heroHidup = dunia.unit.find((u) => u.tim === tim && u.hero)
     const orc = dunia.tim[tim].faksi === 'orc'
     for (const asal of URUTAN_FILTER) {
-      const mayat = dunia.tim[tim].faksi === 'mayat'
-      const item = orc ? { ...asal, ...LABEL_FILTER_ORC[asal.kunci] } : mayat ? { ...asal, ...LABEL_FILTER_MAYAT[asal.kunci] } : asal
+      const faksi = dunia.tim[tim].faksi
+      const label = orc ? LABEL_FILTER_ORC : faksi === 'mayat' ? LABEL_FILTER_MAYAT : faksi === 'robot' ? LABEL_FILTER_ROBOT : {}
+      const item = { ...asal, ...label[asal.kunci] }
       const n = hit[item.kunci]
       if (n <= 0) continue
       const btn = el('button', 'tab-unit-btn')
@@ -789,6 +809,9 @@ export class Hud {
           const laju = 1 + 0.5 * (jmlPekerja - 1)
           detail = `Membangun ${porsiBangun}% (${Math.ceil(bangunanTerpilih.sisaBangun / laju)}s) • ${jmlPekerja} Pawn (${laju.toFixed(1)}×)`
         }
+      } else if (bangunanTerpilih.tanpaDaya) {
+        // Robot di luar jaringan daya (spec Robot §4).
+        detail = 'Tanpa daya • Bangun Pembangkit di dekatnya'
       } else {
         detail = def.melatih.length > 0
           ? `Aktif • Klik kanan peta: Rally`

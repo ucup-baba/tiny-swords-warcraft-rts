@@ -18,6 +18,12 @@ export interface DefFaksi {
   penjarah: boolean
   /** Mekanik khusus: Jiwa, Bangkit sekali, tidak bisa disembuhkan biasa (spec Mayat Hidup). */
   mayat: boolean
+  /** Pekerja tidak memanen domba/daging; sumber ke-3 dari mekanik faksi (Mayat Hidup, Robot). */
+  tanpaDaging: boolean
+  /** Unit faksi ini hanya bisa dipulihkan efek faksi yang sama, dan sebaliknya. */
+  sembuhSendiri: boolean
+  /** Mekanik khusus: Energi dari bangunan dan jaringan daya (spec Robot §3–§4). */
+  jaringanDaya: boolean
   /** Unit non-hero yang bisa dilatih, urut seperti kartu Pasukan. */
   unitReguler: readonly PeranUnit[]
 }
@@ -33,6 +39,9 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
     },
     penjarah: false,
     mayat: false,
+    tanpaDaging: false,
+    sembuhSendiri: false,
+    jaringanDaya: false,
     unitReguler: UNIT_REGULER,
   },
   orc: {
@@ -45,6 +54,9 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
     },
     penjarah: true,
     mayat: false,
+    tanpaDaging: false,
+    sembuhSendiri: false,
+    jaringanDaya: false,
     unitReguler: ['orcKuli', 'orcPrajurit', 'orcPengamuk', 'orcPemburu', 'orcBabi', 'orcDukun'],
   },
   mayat: {
@@ -57,7 +69,25 @@ export const FAKSI_DEF: Record<Faksi, DefFaksi> = {
     },
     penjarah: false,
     mayat: true,
+    tanpaDaging: true,
+    sembuhSendiri: true,
+    jaringanDaya: false,
     unitReguler: ['mhPenggali', 'mhPrajurit', 'mhPemanah', 'mhPengawal', 'mhPendeta'],
+  },
+  robot: {
+    nama: 'Robot',
+    pekerja: 'rbRakit',
+    hero: HERO_FAKSI.robot,
+    bangunan: {
+      pusat: 'rbInti', supply: 'rbPembangkit', produksi1: 'rbBengkel', produksi2: 'rbGudang',
+      produksi3: 'rbLab', pertahanan: 'rbMenara', altar: 'rbStasiun',
+    },
+    penjarah: false,
+    mayat: false,
+    tanpaDaging: true,
+    sembuhSendiri: true,
+    jaringanDaya: true,
+    unitReguler: ['rbRakit', 'rbPenjaga', 'rbPenembak', 'rbPendobrak', 'rbTeknisi'],
   },
 }
 
@@ -81,6 +111,24 @@ export const heroFaksi = (faksi: Faksi): readonly PeranHero[] => FAKSI_DEF[faksi
 
 /** Unit milik faksi Mayat Hidup (dari definisinya, bukan dari tim). */
 export const adalahUnitMayat = (u: { peran: PeranUnit }): boolean => FAKSI_DEF[UNIT[u.peran].faksi].mayat
+
+const defFaksiUnit = (u: { peran: PeranUnit }): DefFaksi => FAKSI_DEF[UNIT[u.peran].faksi]
+
+/** Pekerja faksi tanpa daging tidak memanen domba atau daging jatuh. */
+export const bisaMemanenDaging = (u: { peran: PeranUnit }): boolean => !defFaksiUnit(u).tanpaDaging
+
+/**
+ * Faksi `sembuhSendiri` hanya dipulihkan oleh faksinya sendiri, dan penyembuhnya
+ * hanya memulihkan faksinya sendiri (spec Mayat Hidup §5, spec Robot §5).
+ */
+export function bisaDisembuhkanOleh(target: { peran: PeranUnit }, penyembuh: { peran: PeranUnit }): boolean {
+  const ft = UNIT[target.peran].faksi
+  const fp = UNIT[penyembuh.peran].faksi
+  return ft === fp || (!FAKSI_DEF[ft].sembuhSendiri && !FAKSI_DEF[fp].sembuhSendiri)
+}
+
+/** Bangunan faksi berjaringan daya (Robot). */
+export const pakaiJaringanDaya = (b: { jenis: JenisBangunan }): boolean => FAKSI_DEF[BANGUNAN[b.jenis].faksi].jaringanDaya
 
 export const adalahPekerja = (u: { peran: PeranUnit }): boolean => UNIT[u.peran].pekerja === true
 export const adalahPeranHero = (peran: PeranUnit): peran is PeranHero => UNIT[peran].hero === true

@@ -45,6 +45,7 @@ type SnapshotBangunan = [
   hp: number, hpMaks: number, fase: string,
   rallyX?: number | null, rallyY?: number | null, sisaBangun?: number,
   antrean?: AntreanLatih[] | null, riset?: Bangunan['riset'], revive?: Bangunan['revive'],
+  tanpaDaya?: 1,
 ]
 
 const bulat = (v: number): number => Math.round(v * 10) / 10
@@ -96,15 +97,20 @@ export function buatSnapshot(dunia: Dunia, untuk: Tim): Snapshot {
       Math.round(u.hp), u.hpMaks, u.level, u.campId ?? -1,
       u.arah, u.aksi, u.bawaanJenis, bulat(u.sudutSerang), bulat(u.skillJeda), u.tugas,
     ]),
-    bangunan: saring.bangunan.map((b): SnapshotBangunan => [
-      b.id, b.tim, b.jenis, bulat(b.x), bulat(b.y), Math.round(b.hp), b.hpMaks, b.fase,
-      b.tim === untuk ? bulat(b.rallyX) : null,
-      b.tim === untuk ? bulat(b.rallyY) : null,
-      bulat(b.sisaBangun),
-      b.tim === untuk ? b.antrean.map((a) => ({ peran: a.peran, sisaDetik: bulat(a.sisaDetik) })) : null,
-      b.tim === untuk && b.riset ? { jenis: b.riset.jenis, sisaDetik: bulat(b.riset.sisaDetik) } : null,
-      b.tim === untuk && b.revive ? { ...b.revive, sisaDetik: bulat(b.revive.sisaDetik) } : null,
-    ]),
+    bangunan: saring.bangunan.map((b): SnapshotBangunan => {
+      const isi: SnapshotBangunan = [
+        b.id, b.tim, b.jenis, bulat(b.x), bulat(b.y), Math.round(b.hp), b.hpMaks, b.fase,
+        b.tim === untuk ? bulat(b.rallyX) : null,
+        b.tim === untuk ? bulat(b.rallyY) : null,
+        bulat(b.sisaBangun),
+        b.tim === untuk ? b.antrean.map((a) => ({ peran: a.peran, sisaDetik: bulat(a.sisaDetik) })) : null,
+        b.tim === untuk && b.riset ? { jenis: b.riset.jenis, sisaDetik: bulat(b.riset.sisaDetik) } : null,
+        b.tim === untuk && b.revive ? { ...b.revive, sisaDetik: bulat(b.revive.sisaDetik) } : null,
+      ]
+      // Ditambahkan hanya untuk bangunan Robot tanpa daya, jadi snapshot faksi lain tidak berubah.
+      if (b.tanpaDaya) isi[14] = 1
+      return isi
+    }),
     sumberDaya: { ...dunia.tim[untuk].sumberDaya },
     riset: { ...dunia.tim[untuk].riset },
     ...(dunia.tim[untuk].orc ? { orc: salinOrc(dunia.tim[untuk].orc) } : {}),
@@ -182,7 +188,7 @@ export function terapkanSnapshot(dunia: Dunia, s: Snapshot, lamaUnit: Map<number
   const lamaBangunan = new Map(dunia.bangunan.map((b) => [b.id, b]))
   dunia.bangunan = s.bangunan.map(([
     id, tim, jenis, x, y, hp, hpMaks, fase,
-    rallyX, rallyY, sisaBangun, antrean, riset, revive,
+    rallyX, rallyY, sisaBangun, antrean, riset, revive, tanpaDaya,
   ]): Bangunan => {
     const lama = lamaBangunan.get(id)
     if (lama) {
@@ -194,6 +200,8 @@ export function terapkanSnapshot(dunia: Dunia, s: Snapshot, lamaUnit: Map<number
       if (antrean !== undefined && antrean !== null) lama.antrean = antrean
       if (riset !== undefined) lama.riset = riset
       if (revive !== undefined) lama.revive = revive
+      if (tanpaDaya) lama.tanpaDaya = true
+      else delete lama.tanpaDaya
       return lama
     }
     return {
@@ -206,6 +214,7 @@ export function terapkanSnapshot(dunia: Dunia, s: Snapshot, lamaUnit: Map<number
       revive: revive ?? null,
       jedaDomba: 0,
       riset: riset ?? null,
+      ...(tanpaDaya ? { tanpaDaya: true } : {}),
     }
   })
 

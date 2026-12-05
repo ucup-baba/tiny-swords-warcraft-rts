@@ -26,6 +26,9 @@ export function langkahBangunan(dunia: Dunia, b: Bangunan): void {
     return
   }
 
+  // Robot di luar jaringan daya: semua pekerjaan berhenti, waktunya tidak berkurang (spec Robot §4).
+  if (b.tanpaDaya) return
+
   langkahAntrean(dunia, b)
   langkahRiset(dunia, b)
   langkahRevive(dunia, b)

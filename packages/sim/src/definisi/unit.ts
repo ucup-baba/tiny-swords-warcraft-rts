@@ -8,13 +8,14 @@ import type { Faksi } from '@hftf/shared'
 import type { JenisBangunan } from './bangunan.js'
 import { SKILL_MAYAT, UNIT_MAYAT, type PeranUnitMayat } from './mayat.js'
 import { SKILL_ORC, UNIT_ORC, type PeranUnitOrc } from './orc.js'
+import { SKILL_ROBOT, UNIT_ROBOT, type PeranHeroRobot, type PeranUnitRobot } from './robot.js'
 import type { JenisBaju, JenisSerangan } from './tempur.js'
 
 export type PeranUnitKerajaan =
   | 'pawn' | 'warrior' | 'archer' | 'lancer' | 'monk' | 'mage'
   | 'berserker' | 'king' | 'knight' | 'champion'
 
-export type PeranUnit = PeranUnitKerajaan | PeranUnitOrc | PeranUnitMayat
+export type PeranUnit = PeranUnitKerajaan | PeranUnitOrc | PeranUnitMayat | PeranUnitRobot
 
 /**
  * Peran taktis sebuah unit, dipakai sim/AI alih-alih nama unit. Dengan begini
@@ -136,13 +137,14 @@ export const UNIT: Record<PeranUnit, DefUnit> = {
   },
   ...UNIT_ORC,
   ...UNIT_MAYAT,
+  ...UNIT_ROBOT,
 }
 
 export const UNIT_REGULER: readonly PeranUnit[] = ['pawn', 'warrior', 'archer', 'lancer', 'monk', 'mage']
 export const UNIT_HERO: readonly PeranUnit[] = ['berserker', 'king', 'knight', 'champion']
 
 export type PeranHero = 'berserker' | 'king' | 'knight' | 'champion' | 'orcKepalaSuku' | 'orcBilahAngin' | 'orcPenenunPetir'
-  | 'mhRajaNisan' | 'mhPenenunKabut' | 'mhPenarikLonceng'
+  | 'mhRajaNisan' | 'mhPenenunKabut' | 'mhPenarikLonceng' | PeranHeroRobot
 
 /** Skill aktif [Q] tiap hero (PRD §4B). */
 export interface DefSkill {
@@ -155,10 +157,8 @@ export interface DefSkill {
   dorongan?: number
   /** Tambahan Amarah tim saat skill dipakai (Raungan Perang Orc). */
   isiAmarah?: number
-  /** Penyembuhan hanya untuk unit Mayat Hidup (Lonceng Duka). */
-  hanyaMayat?: boolean
-  /** Tambahan Jiwa tim saat skill dipakai (Lonceng Duka). */
-  isiJiwa?: number
+  /** Tambahan sumber ke-3 tim (Jiwa/Energi) saat skill dipakai (Lonceng Duka, Lonjakan Daya). */
+  isiSumber3?: number
 }
 
 export const SKILL: Record<PeranHero, DefSkill> = {
@@ -168,6 +168,7 @@ export const SKILL: Record<PeranHero, DefSkill> = {
   champion: { nama: 'Titan Cleave', jeda: 10, radius: 160, nilai: 85, dorongan: 40 },
   ...SKILL_ORC,
   ...SKILL_MAYAT,
+  ...SKILL_ROBOT,
 }
 
 /** Progresi level hero (PRD §4B: Lv 1-5). */

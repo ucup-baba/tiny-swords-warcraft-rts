@@ -1063,5 +1063,71 @@ disetel adalah batas Penggali dan aliran Makam.
 | AC-22.4 | Penyembuhan khusus | Monk Kerajaan sekutu tidak memulihkan Prajurit Tulang; Pendeta Ratap memulihkannya saat menembak |
 | AC-22.5 | Kerajaan tidak berubah | `packages/sim/test/regresi-hash.test.ts` lulus |
 | AC-22.6 | Seimbang | `FAKSI_A=mayat FAKSI_B=kerajaan N=20 node scripts/uji-seimbang.mjs` untuk `SEED=0`, `77777`, `424242` → win rate gabungan 40–60%, `<2 menit: 0` |
-| AC-22.7 | Aset | `node scripts/salin-aset-mayat.mjs` → 99 dari 99 entri lolos |
+| AC-22.7 | Aset | `node scripts/salin-aset-faksi.mjs mayat` → 99 dari 99 entri lolos |
 | AC-22.8 | Seimbang lawan Orc | Sama dengan AC-22.6 dengan `FAKSI_B=orc` → win rate gabungan 40–60% |
+
+---
+
+## 23. Faksi Robot — Mesin dan Jaringan Energi **[BARU — Revisi 2.4]**
+
+Robot adalah faksi keempat yang bisa dimainkan. Rancangan lengkapnya ada di
+[`docs/superpowers/specs/2026-12-05-faksi-robot-design.md`](docs/superpowers/specs/2026-12-05-faksi-robot-design.md).
+Sheet-nya memakai susunan set Kerajaan, tetapi gambarnya **baru**, bukan cat ulang: digambar
+lewat skrip LibreSprite di `sprites-maker/robot` dan lolos `scripts/periksa-gaya.py --baru`.
+
+### 23.1 Ringkasan
+
+| Aspek | Kerajaan | Robot |
+| :--- | :--- | :--- |
+| Identitas | Bertahan dan riset | Ekonomi pasif stabil, unit tangguh |
+| Sumber ke-3 | Daging (domba, daging jatuh) | **Energi**: tiap Inti dan Pembangkit aktif +1 per 120 tick (30/menit) |
+| Pekerja | Pawn, tanpa batas | Unit Rakit, maksimal **5 per Inti**, tidak memanen domba atau daging |
+| Mekanik kedua | Riset 3 tingkat | **Jaringan daya**: bangunan produksi, menara, dan Stasiun harus dalam 400 px dari Inti/Pembangkit aktif; tanpa daya, antrean, riset, bangkit hero, dan tembakan menara berhenti |
+| Penyembuhan | Monk, Royal Blessing | Hanya efek Robot: Teknisi, Lonjakan Daya (+75 HP, +10 Energi) |
+| Hero | 4 | 3 (Kordo, Bram, Ilya-7) |
+| Statistik unit | — | HP +10%, kecepatan −6% |
+
+Kelemahan yang disengaja: menghancurkan Pembangkit mematikan bangunan di sekitarnya.
+Unit Robot yang hancur tetap menjatuhkan daging (rongsokan) untuk dipungut lawan.
+
+### 23.2 Penyetelan
+
+Gabungan tiga seed (`0`, `77777`, `424242`), Normal, AI lawan AI, dari match yang selesai.
+
+| Langkah | Perubahan | Kerajaan | Orc | Mayat Hidup |
+| :--- | :--- | :---: | :---: | :---: |
+| Awal (N=12) | Angka spec, batas Rakit 6 | 58% | — | — |
+| 1 (N=20) | Sama | 62% (34/55) | 63% (36/57) | 63% (27/43) |
+| **Akhir** (N=20) | Batas Rakit **5**; Lonjakan Daya 100 → **75** HP, 15 → **10** Energi | **59%** (32/54) | **57%** (33/58) | **51%** (26/51) |
+
+### 23.3 Hasil terukur
+
+| Ukuran | Lawan Kerajaan | Lawan Orc | Lawan Mayat Hidup |
+| :--- | :---: | :---: | :---: |
+| Win rate Robot (gabungan) | **59%** | **57%** | **51%** |
+| Per seed (0 / 77777 / 424242) | 61% / 47% / 71% | 63% / 63% / 45% | 63% / 44% / 47% |
+| Durasi median | 6,5 – 8,1 mnt | 5,7 – 6,4 mnt | 8,1 – 14,5 mnt |
+| Match < 2 menit | **nol** | **nol** | **nol** |
+| Match < 4 menit | 10 dari 60 | 12 dari 60 | 1 dari 60 |
+| Tidak selesai dalam 25 menit | 6 dari 60 | 2 dari 60 | 9 dari 60 |
+
+### 23.4 Batas yang diakui
+
+- Lawan Kerajaan berada di tepi atas rentang (59%) dengan sebaran per seed lebar (47–71%).
+- Hero tidak setara: lawan Kerajaan Kordo menang 15 dari 24, Bram 10 dari 18, Ilya-7 7 dari 18.
+  Lonjakan Daya (perbaikan massal) tetap skill terkuat.
+- Match Robot cepat: sekitar seperenam match lawan Kerajaan dan Orc selesai di bawah 4 menit.
+  Tidak ada yang di bawah 2 menit.
+- Hanya diukur di kesulitan Normal, AI lawan AI.
+
+### AC-23 — Acceptance Criteria
+
+| ID | Kriteria | Cara tes |
+| :--- | :--- | :--- |
+| AC-23.1 | Robot bisa dipilih di lobi dan dimainkan | Lobi → kolom Faksi → Robot → hero berganti ke Kordo/Bram/Ilya-7 → mulai match; pita "PABRIK BAJA", kotak Energi |
+| AC-23.2 | Energi | Tunggu 2 detik → Energi bertambah 1 untuk Inti dan tiap Pembangkit aktif |
+| AC-23.3 | Jaringan daya | Taruh Bengkel lebih dari 400 px dari Inti/Pembangkit → pratinjau kuning, bangunan abu-abu berkedip ⚡, antrean latih berhenti; bangun Pembangkit di dekatnya → antrean lanjut |
+| AC-23.4 | Perbaikan khusus | Monk Kerajaan sekutu tidak memperbaiki Penjaga Baja; Teknisi memperbaikinya |
+| AC-23.5 | Faksi lain tidak berubah | `packages/sim/test/regresi-hash.test.ts` lulus |
+| AC-23.6 | Seimbang | `FAKSI_A=robot FAKSI_B=<kerajaan\|orc\|mayat> N=20 node scripts/uji-seimbang.mjs` untuk `SEED=0`, `77777`, `424242` → win rate gabungan 40–60% tiap lawan, `<2 menit: 0` |
+| AC-23.7 | Aset | `node scripts/salin-aset-faksi.mjs robot` → 99 dari 99 entri lolos `--baru` |

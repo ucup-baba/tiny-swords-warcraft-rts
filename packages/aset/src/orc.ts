@@ -1,5 +1,5 @@
 import type { Aset } from './jenis.js'
-import { SEMUA_MAYAT } from './mayat.js'
+import { SEMUA_CERMIN } from './cermin.js'
 
 // Manifes aset faksi Orc (spec docs/superpowers/specs/2026-12-04-faksi-orc-design.md §6).
 //
@@ -146,4 +146,4 @@ export const adalahHeroOrcAset = (peran: string): peran is PeranHeroOrcAset =>
   (HERO_ORC_PERAN as readonly string[]).includes(peran)
 
 /** Aset semua faksi tambahan (di luar set dasar SEMUA). */
-export const SEMUA_FAKSI: Record<string, Aset> = { ...SEMUA_ORC, ...SEMUA_MAYAT }
+export const SEMUA_FAKSI: Record<string, Aset> = { ...SEMUA_ORC, ...SEMUA_CERMIN }

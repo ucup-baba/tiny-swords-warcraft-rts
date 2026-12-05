@@ -136,7 +136,7 @@ Daftar lengkap (99 sheet) dibuat otomatis dari manifes Kerajaan ke
 - Folder kerja `sprites-maker/mayat_hidup/` (di luar repo), brief di `BRIEF.md`.
 - agy CLI mengecat ulang lewat skrip batch LibreSprite: ganti palet per piksel
   (outline `#161c2e` dan warna tim tetap), lalu detail kecil per frame.
-- `scripts/salin-aset-mayat.mjs` menyalin hasil ke `custom_assets/MayatHidup/`.
+- `scripts/salin-aset-faksi.mjs mayat` (dulu `salin-aset-mayat.mjs`) menyalin hasil ke `custom_assets/MayatHidup/`.
 - Potret hero 64×64 dibuat dari frame Idle pertama, seperti Orc.
 
 ### 6.3 Kriteria gaya (`scripts/periksa-gaya.py`)

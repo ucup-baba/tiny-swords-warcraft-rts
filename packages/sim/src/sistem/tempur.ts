@@ -1,6 +1,6 @@
 import { DT_TETAP, type Tim } from '@hftf/shared'
 import { BANGUNAN } from '../definisi/bangunan.js'
-import { RISET_BAJU } from '../definisi/faksi.js'
+import { RISET_BAJU, bisaDisembuhkanOleh } from '../definisi/faksi.js'
 import { GOBLIN } from '../definisi/goblin.js'
 import {
   BONUS_BAJU_PER_TINGKAT, BONUS_SERANG_PER_TINGKAT, RISET, SEMUA_RISET,
@@ -12,7 +12,7 @@ import type { Bangunan, Dunia, Unit } from '../tipe.js'
 import { adalahUnit, bermusuhan, cariUnit, jarak, musuhTerdekat, sekutu } from '../util.js'
 import { peranGoblin } from './goblin.js'
 import { jangkauanEfektif, langkahMenuju } from './gerak.js'
-import { bisaDisembuhkanOleh, catatBangkit, jiwaDariKematian, sedotHidup } from './mayat.js'
+import { catatBangkit, jiwaDariKematian, sedotHidup } from './mayat.js'
 import { hadiahCamp, kerusakanTerjadi, pengaliGenderang } from './orc.js'
 
 /** XP hero per unit musuh yang dibunuh. Goblin punya tabelnya sendiri (PRD §10.4). */

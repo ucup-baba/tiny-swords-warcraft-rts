@@ -11,3 +11,5 @@ Diambil dari build M10 yang berjalan, bukan mock-up.
 | `05-fog-of-war.jpg` | Fog of war: peta gelap kecuali sekitar basis |
 | `06-tebing-plateau.jpg` | Tepi bawah plateau dengan muka tebing |
 | `08-faksi-orc.jpg` | Faksi Orc: Benteng Suku, Kuli, hero Rakh Bilah Angin, bar Amarah + tombol Genderang, daftar bangunan Orc, pita "BLUE WARBAND" |
+| `09-faksi-mayat-hidup.jpg` | Faksi Mayat Hidup: sprite cermin cat ulang, kotak Jiwa, pita "KAUM NISAN" |
+| `10-faksi-robot.jpg` | Faksi Robot: Inti Pabrik dan Pembangkit, Unit Rakit, hero Kordo, kotak Energi, kartu bangun Robot, pita "BLUE PABRIK BAJA" |
