@@ -23,10 +23,8 @@ const FAKSI_A = process.env.FAKSI_A ?? 'kerajaan'
 const FAKSI_B = process.env.FAKSI_B ?? 'kerajaan'
 const KESULITAN = process.env.KES ?? 'normal'
 const ANTAR_FAKSI = FAKSI_A !== FAKSI_B
-const HERO = { kerajaan: ['king', 'champion', 'knight', 'berserker'], orc: ['orcKepalaSuku', 'orcBilahAngin', 'orcPenenunPetir'] }
-
 function heroUntuk(faksi, i) {
-  const daftar = HERO[faksi]
+  const daftar = sim.FAKSI_DEF[faksi]?.hero
   if (!daftar) throw new Error(`faksi tidak dikenal: ${faksi}`)
   return daftar[i % daftar.length]
 }
@@ -56,6 +54,7 @@ function mainkan(seed, i) {
     heroRed,
     faksiMenang: pemenang ? d.tim[pemenang].faksi : null,
     sisiAMenang: pemenang ? (pemenang === 'blue') === aDiBlue : null,
+    aDiBlue,
     tick,
     menit: tick / 3600,
     hasil: d.hasil.jenis === 'menang' ? d.hasil.tim : d.hasil.jenis,
@@ -100,7 +99,7 @@ if (ANTAR_FAKSI) {
     const perHero = {}
     for (const h of hasil) {
       for (const [hero, tim] of [[h.heroBlue, 'blue'], [h.heroRed, 'red']]) {
-        if (!HERO[f].includes(hero)) continue
+        if (!sim.FAKSI_DEF[f].hero.includes(hero)) continue
         perHero[hero] ??= { main: 0, menang: 0 }
         perHero[hero].main++
         if (h.hasil === tim) perHero[hero].menang++
@@ -131,3 +130,20 @@ for (let i = 0; i < Math.min(maksSampel, 21); i++) {
   )
 }
 console.log()
+
+// Antar faksi: kurva yang sama per faksi (A/B), bukan per warna, karena warna
+// kedua faksi bergilir dan rata-rata per warna mencampur keduanya.
+if (ANTAR_FAKSI) {
+  console.log(`menit | pawn A/B | tentara A/B | gold A/B | daging A/B   (A=${FAKSI_A}, B=${FAKSI_B})`)
+  for (let i = 0; i < Math.min(maksSampel, 21); i++) {
+    const ada = hasil.filter((h) => h.sampel[i])
+    if (ada.length < Math.max(2, JUMLAH * 0.25)) break
+    const rata = (sisiA, k) => (ada.reduce((a, h) => a + h.sampel[i][(h.aDiBlue === sisiA) ? 'blue' : 'red'][k], 0) / ada.length).toFixed(1)
+    console.log(
+      `${String(ada[0].sampel[i].menit).padStart(5)} | ` +
+      ['pawn', 'tentara', 'gold', 'daging'].map((k) => `${rata(true, k).padStart(5)}/${rata(false, k).padStart(5)}`).join(' | ') +
+      `  (n=${ada.length})`,
+    )
+  }
+  console.log()
+}
