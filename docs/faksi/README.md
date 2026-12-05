@@ -14,7 +14,7 @@ bangunan, atau mekanik khas dari game lain. Nama file sprite lama di `sprites-ma
 | # | Faksi | Identitas inti | Status |
 |---|---|---|---|
 | 1 | **Kerajaan** (manusia) | Bertahan dan riset | Selesai (M0–M10) |
-| 2 | **Orc** | Penjarah: kuat karena menyerang | Desain |
+| 2 | **Orc** | Penjarah: kuat karena menyerang | Bisa dimainkan (cabang `feat/faksi-orc`) |
 | 3 | **Mayat Hidup** | Siklus kematian | Rencana |
 | 4 | **Elf Hutan** | Hutan yang hidup | Rencana |
 | 5 | **Robot** | Mesin dan jaringan energi | Rencana |
@@ -39,7 +39,8 @@ gilirannya tiba.
 - Membunuh unit dan merusak bangunan musuh memberi **rampasan** emas dan daging.
 - Bangunan murah dan cepat dibangun, tapi HP-nya rendah.
 - Pekerja lebih sedikit dan ekonomi pasif lemah, jadi Orc harus terus menekan.
-- Detail lengkap: spec Orc (menyusul).
+- Mekanik kedua: **Genderang Perang**. Bar Amarah tim terisi dari kerusakan; saat penuh, tekan `G` untuk serangan dan gerak lebih cepat selama 10 detik.
+- Detail lengkap: [spec Orc](../superpowers/specs/2026-12-04-faksi-orc-design.md), hasil uji keseimbangan di PRD §21.
 
 ### 3. Mayat Hidup — siklus kematian (draf)
 
@@ -120,7 +121,7 @@ Sprite yang sudah jadi disalin ke `custom_assets/<Faksi>/` dan didaftarkan di
 | Faksi | Yang sudah ada | Yang belum |
 |---|---|---|
 | Kerajaan | Lengkap | — |
-| Orc | Pekerja, 5 unit, 3 hero, 8 bangunan (`sprites-maker/orc*`) | Altar Orc |
+| Orc | Lengkap: pekerja, 5 unit, 3 hero, 7 bangunan + Altar Leluhur, disalin ke `custom_assets/Orc` | — |
 | Mayat Hidup | — | Semua |
 | Elf Hutan | — | Semua |
 | Robot | Golem (`sprites-maker/golem`) mungkin bisa dipakai ulang | Hampir semua |

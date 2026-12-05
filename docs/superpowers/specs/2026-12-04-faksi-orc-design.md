@@ -362,3 +362,51 @@ Setiap tahap di-commit sendiri dan harus lulus `pnpm run periksa`.
 | Angka awal Orc terlalu kuat atau lemah | Semua angka di satu file, uji seimbang otomatis di F6 |
 | Ukuran aset menambah beban unduhan Pages | Hanya `.png` yang disalin; warna yang tidak dipakai tidak disalin |
 | Sprite Kuli tidak punya animasi Death | Pakai efek mati umum yang sama dengan Pawn Kerajaan |
+
+---
+
+## 10. Catatan implementasi (2026-12-05)
+
+Spec ini sudah diimplementasikan di cabang `feat/faksi-orc` (tahap F1–F6). Bagian ini
+mencatat di mana hasil akhirnya berbeda dari rancangan di atas, dan alasannya.
+
+### 10.1 Penyimpangan dari rancangan
+
+| Bagian | Rancangan | Yang dibuat | Alasan |
+|---|---|---|---|
+| §2.1, §5.2 | `KonfigSlot.faksi` dan field `faksi` di protokol lobi | Faksi **diturunkan dari hero** lewat `faksiDariHero()` di `shared/konstanta.ts` | Setiap hero hanya milik satu faksi. Tanpa field terpisah, protokol tidak berubah, pesan lama tetap valid, dan pasangan faksi–hero yang bertentangan tidak mungkin terjadi. Lobi tetap punya pemilih Faksi yang memfilter daftar hero. |
+| §2.2 | Folder `definisi/faksi/{tipe,kerajaan,orc,index}.ts` | `definisi/faksi.ts` (tipe, `FAKSI_DEF`, helper) dan `definisi/orc.ts` (data Orc). Data Kerajaan tetap di `unit.ts`, `bangunan.ts`, dan `riset.ts`. | Memindahkan data Kerajaan tidak memberi manfaat dan membuat diff F1 jauh lebih besar. Gabungan `UNIT`, `BANGUNAN`, dan `RISET` tetap diekspor seperti yang dijanjikan. |
+| §4 | Mekanik Orc di `sistem/orc.ts` | Sesuai rancangan, ditambah `hitungBatasUnit()` untuk batas Kuli (`DefUnit.batasPerPusat = 8`) | — |
+| §5.3 | Bar Amarah di bawah panel sumber daya di sidebar | `#panel-orc` melayang di atas peta, di kiri atas | Di layar 1280×760, sidebar kehabisan tempat 28 px dan kartu bangunan ke-7 terpotong. |
+| §5.3 | Penghitung Kuli terpisah | "Kuli n/maks" di kartu latih Kuli. Kartunya mati saat batas tercapai. | Lebih dekat ke tombol yang terdampak. |
+| §6.2 | Aset Orc digabung ke `manifes.ts` | Manifes terpisah `aset/src/orc.ts`, diekspor sebagai `SEMUA_ORC` dan `SEMUA_FAKSI` | Aturan "mayoritas aset dari Update 010" berlaku untuk set dasar saja. Kalau digabung, 112 sprite buatan sendiri akan melanggar rasio itu. Path, ukuran, `alasan`, dan tabrakan kunci tetap diperiksa di `aset/test/manifes.test.ts`. |
+| §6.2 | Potret hero diambil dari pack | `scripts/potret-orc.py` memotong potret 64×64 dari frame Idle pertama | Sprite Orc tidak punya potret. |
+
+### 10.2 Profil AI Orc
+
+Hasil akhir di `sim/src/sistem/ai.ts` (`PROFIL_PENJARAH`):
+
+- Penunggang Babi menyerang bangunan supply terdekat musuh, atau pusat kalau tidak ada.
+- Pusat kedua dibangun lebih awal saat batas Kuli tercapai.
+- Kuli tidak dilatih lagi saat batas tercapai.
+- Camp goblin diburu di semua kesulitan kecuali Gampang.
+- Genderang dipukul saat Amarah 100 dan minimal 6 unit sedang menyerang.
+
+### 10.3 Hasil penyeimbangan
+
+Angka akhir di `sim/src/definisi/orc.ts` (semua naik dari angka di §3):
+
+| Unit | HP | Dmg |
+|---|---|---|
+| Prajurit Kapak | 165 → **185** | 19 → **21** |
+| Pengamuk | 130 → **145** | 24 |
+| Pemburu | 100 → **110** | 16 → **18** |
+| Penunggang Babi | 240 → **260** | 28 |
+| Dukun (sembuh) | 105 | 18 → **22** |
+
+HP bangunan Orc dinaikkan ±20%, misalnya Benteng Suku 1150 → 1350 dan Pondok 320 → 380.
+Hasilnya tetap ±10% di bawah bangunan Kerajaan yang setara.
+
+Uji 3 seed × N=30: win rate Orc gabungan **51,8%** (per seed 48% / 41% / 66%), tidak ada
+match di bawah 2 menit, durasi median 4,9–5,9 menit. Rincian dan riwayat penyetelan
+ada di PRD §21.
