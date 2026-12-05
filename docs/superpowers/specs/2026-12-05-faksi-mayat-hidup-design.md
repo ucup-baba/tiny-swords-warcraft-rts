@@ -71,6 +71,12 @@ kerusakan per level memakai rumus hero yang sudah ada.
 
 Ukuran, HP, dan harga awal sama dengan padanan Kerajaan.
 
+### 2.4 Riset
+
+Empat riset dengan angka sama seperti padanan Kerajaan: **Tulang Diasah** (+Tebas,
+Ruang Tulang), **Tulang Mengeras** (+Baju, Ruang Tulang), **Busur Tulang** (+Tusuk,
+Lorong Pemanah), **Ratapan Kuno** (+Sihir, Kapel Ratap).
+
 ---
 
 ## 3. Jiwa
