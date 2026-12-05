@@ -24,6 +24,8 @@ export type Perintah =
   | { jenis: 'riset'; bangunanId: number; riset: JenisRiset }
   | { jenis: 'bangkitkanHero'; bangunanId: number }
   | { jenis: 'menyerah' }
+  /** Genderang Perang (faksi Orc): butuh Amarah penuh. */
+  | { jenis: 'genderang' }
 
 /** Perintah beserta tim yang mengirimnya. Host memberi stempel tim ke perintah guest. */
 export interface PerintahTim {

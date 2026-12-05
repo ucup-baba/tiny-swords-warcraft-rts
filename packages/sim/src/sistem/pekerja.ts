@@ -1,5 +1,6 @@
 import { DT_TETAP } from '@hftf/shared'
 import { BANGUNAN } from '../definisi/bangunan.js'
+import { adalahPekerja } from '../definisi/faksi.js'
 import { segarkanHalangan } from '../halangan.js'
 import type { Dunia, Unit } from '../tipe.js'
 import { castleTerdekat, jarak } from '../util.js'
@@ -285,7 +286,7 @@ function cariPondasiBerikut(dunia: Dunia, u: Unit): number | null {
     const d = jarak(u.x, u.y, x.x, x.y)
     if (d > RADIUS_AUTO_BANGUN) continue
     const adaPekerja = dunia.unit.some(
-      (p) => p.id !== u.id && p.tim === u.tim && p.peran === 'pawn' && p.tugas === 'bangun' && p.targetId === x.id,
+      (p) => p.id !== u.id && p.tim === u.tim && adalahPekerja(p) && p.tugas === 'bangun' && p.targetId === x.id,
     )
     if (!adaPekerja) {
       if (!tanpaPekerja || d < tanpaPekerja.d) tanpaPekerja = { id: x.id, d }
@@ -323,7 +324,7 @@ function bangunBangunan(dunia: Dunia, u: Unit): void {
   let pekerjaAktif = 0
   for (const p of dunia.unit) {
     if (
-      p.tim === u.tim && p.peran === 'pawn' &&
+      p.tim === u.tim && adalahPekerja(p) &&
       p.tugas === 'bangun' && p.targetId === b.id &&
       jarak(p.x, p.y, b.x, b.y) <= jangkauan
     ) {

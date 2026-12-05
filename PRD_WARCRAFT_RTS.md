@@ -916,3 +916,75 @@ sama-sama bertahan. Dalam permainan sungguhan pemainlah yang memutus kebuntuan.
 | AC-19.5 | AI membangun menara & Castle kedua | Main solo 8 menit tanpa menyerang → AI punya menara di basis dan Castle kedua |
 | AC-19.6 | AI memanggil pasukan pulang saat diserbu | Kirim beberapa unit ke basis AI → pasukannya yang sedang menyerang berbalik |
 | AC-19.7 | Kayu tidak habis di tengah match | Main solo 10 menit → masih ada pohon tersisa di peta |
+
+---
+
+## 21. Faksi Orc — Penjarah **[BARU — Revisi 2.2]**
+
+Orc adalah faksi kedua dan dirancang asimetris penuh terhadap Kerajaan. Rancangan
+lengkapnya ada di [`docs/superpowers/specs/2026-12-04-faksi-orc-design.md`](docs/superpowers/specs/2026-12-04-faksi-orc-design.md),
+dan peta jalan 6 faksi ada di [`docs/faksi/README.md`](docs/faksi/README.md).
+(Nomor §20 dipakai sebagai rujukan riset di kode, jadi bab ini memakai §21.)
+
+### 21.1 Ringkasan
+
+| Aspek | Kerajaan | Orc |
+| :--- | :--- | :--- |
+| Identitas | Bertahan dan riset | Penjarah: kuat karena menyerang |
+| Pekerja | Pawn, tanpa batas | Kuli, maksimal **8 per Benteng Suku** |
+| Ekonomi tambahan | — | **Rampasan**: 15% kerusakan ke unit jadi gold (+5% daging), 30% ke bangunan, 10% ke goblin; camp yang dibersihkan memberi ×1,25 |
+| Mekanik kedua | Riset 3 tingkat | **Genderang Perang**: bar Amarah tim terisi 1 poin per 8 kerusakan. Saat 100, tekan `G` untuk serangan dan gerak ×1,25 selama 10 detik. Amarah turun 3/detik setelah 6 detik tanpa bertempur. |
+| Hero | 4 | 3 (Gorza, Rakh, Uzra) |
+| Unit khusus | — | Pengamuk (×1,5 dmg di bawah 40% HP), Penunggang Babi (×2 ke bangunan) |
+| Bangunan | Lebih kuat | HP ±10% lebih rendah, lebih murah |
+
+Faksi dipilih di lobi dan diturunkan dari hero (`faksiDariHero`), jadi protokol LAN
+tidak berubah. Perilaku Kerajaan dijaga bit-identik oleh 3 tes hash regresi.
+
+### 21.2 Penyetelan
+
+| Langkah | Perubahan | Win rate Orc (seed 0 / 77777 / 424242) |
+| :--- | :--- | :---: |
+| Awal | Angka spec, profil AI agresif (ambang serang ×0,7, jaga ×0,8) | 23% / 21% / 17% |
+| 1 | Profil AI netral (×1 / ×1) | 15% / 45% / 21% |
+| 2 | HP dan dmg unit Orc naik 5–12%, HP bangunan Orc naik ±20% | 47% / 47% / 68% (N=20) |
+| **Akhir** | Langkah 2, dikonfirmasi N=30 | **48% / 41% / 66%** |
+
+Profil agresif ternyata merugikan: AI Orc menyerang sebelum pasukannya cukup.
+Identitas penjarah kini datang dari Babi yang memburu bangunan ekonomi, camp yang
+diburu di semua kesulitan, dan Genderang, bukan dari serangan yang lebih awal.
+
+### 21.3 Hasil terukur
+
+90 match AI Orc lawan AI Kerajaan, kesulitan Normal, tiga set seed, posisi start
+ditukar di setengah match, hero dirotasi, batas 25 menit:
+
+| Ukuran | Hasil |
+| :--- | :---: |
+| Win rate Orc (gabungan) | **51,8%** (44 dari 85 match yang selesai) |
+| Durasi median | 4,9 – 5,9 mnt |
+| Durasi minimum | 2,8 mnt |
+| Match < 2 menit | **nol** |
+| Tidak selesai dalam 25 menit | 5 dari 90 |
+| Pembunuhan per match | ±90 |
+| Camp dibersihkan per match | 4,5 – 5,3 |
+
+### 21.4 Batas yang diakui
+
+- Per seed hasilnya masih menyebar (41% sampai 66%). Dengan ±29 match per seed,
+  galat bakunya ±9%, jadi selisih itu sebagian besar derau. Kriteria AC-19.2
+  memakai angka gabungan.
+- Penyetelan hanya diukur di kesulitan Normal dan hanya AI lawan AI. Pemain manusia
+  yang memakai Genderang dengan tepat waktu kemungkinan lebih kuat dari AI.
+- Orc lawan Orc belum diuji keseimbangannya. Tesnya hanya memeriksa determinisme.
+
+### AC-21 — Acceptance Criteria
+
+| ID | Kriteria | Cara tes |
+| :--- | :--- | :--- |
+| AC-21.1 | Orc bisa dipilih di lobi dan dimainkan | Lobi → kolom Faksi → Orc → hero berganti ke Gorza/Rakh/Uzra → mulai match |
+| AC-21.2 | Batas Kuli | Latih Kuli sampai 8 → kartu latih mati dan tertulis "Kuli 8/8"; bangun Benteng kedua → batas jadi 16 |
+| AC-21.3 | Rampasan | Serang unit atau bangunan musuh → angka emas "+N" muncul dan gold bertambah setiap 1 detik |
+| AC-21.4 | Genderang Perang | Bertempur sampai Amarah 100 → tekan `G` → aura merah 10 detik, unit menyerang dan bergerak lebih cepat |
+| AC-21.5 | Kerajaan tidak berubah | `packages/sim/test/regresi-hash.test.ts` lulus |
+| AC-21.6 | Seimbang | `FAKSI_A=orc FAKSI_B=kerajaan N=30 node scripts/uji-seimbang.mjs` untuk `SEED=0`, `77777`, `424242` → win rate gabungan 40–60%, `<2 menit: 0` |

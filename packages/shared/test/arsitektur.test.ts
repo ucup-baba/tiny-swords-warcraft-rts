@@ -111,3 +111,27 @@ describe('kemurnian @hftf/sim (PRD §8.2 poin 2)', () => {
     expect(pelanggaran, `sim harus murni:\n${pelanggaran.join('\n')}`).toEqual([])
   })
 })
+
+describe('sim bertanya lewat kemampuan, bukan nama (spec faksi Orc §2.3)', () => {
+  // Nama unit/bangunan Kerajaan yang dulu ditulis langsung di logika sim.
+  // Faksi baru hanya bisa ditambah tanpa refactor kalau logika bertanya
+  // "apakah ini pekerja/pusat/altar?" lewat definisi/faksi.ts.
+  const NAMA = 'pawn|castle|house|altar|tower|barracks|archery|monastery|warrior|archer|lancer|monk|mage|king|knight|champion|berserker'
+  const POLA = new RegExp(`\\b(peran|jenis)\\s*[!=]==\\s*'(${NAMA})'`)
+
+  it('tidak ada pengecekan nama di luar packages/sim/src/definisi', () => {
+    const src = join(AKAR, 'packages', 'sim', 'src')
+    const definisi = join(src, 'definisi')
+    const pelanggaran: string[] = []
+
+    for (const berkas of berkasTs(src)) {
+      if (berkas.startsWith(definisi)) continue
+      readFileSync(berkas, 'utf8').split('\n').forEach((isi, i) => {
+        const kode = isi.replace(/\/\/.*$/, '')
+        if (POLA.test(kode)) pelanggaran.push(`${relative(AKAR, berkas)}:${i + 1}`)
+      })
+    }
+
+    expect(pelanggaran, `pakai helper dari definisi/faksi.ts:\n${pelanggaran.join('\n')}`).toEqual([])
+  })
+})

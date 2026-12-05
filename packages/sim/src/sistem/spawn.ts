@@ -63,7 +63,7 @@ export function buatBangunan(
     rallyX: x + (dunia.peta === 'klasik2' ? (tim === 'blue' ? 95 : -95) : (x < DUNIA_W / 2 ? 95 : -95)),
     rallyY: y + 60,
     revive: null,
-    jedaDomba: jenis === 'castle' ? 25 : jenis === 'house' ? 30 : 0,
+    jedaDomba: def.fungsi === 'pusat' ? 25 : def.fungsi === 'supply' ? 30 : 0,
     riset: null,
   }
   dunia.bangunan.push(b)

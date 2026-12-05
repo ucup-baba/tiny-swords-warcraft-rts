@@ -1,5 +1,5 @@
 import { DUNIA_H, DUNIA_W, type Tim } from '@hftf/shared'
-import { BANGUNAN, type Bangunan, type Dunia, type Perintah } from '@hftf/sim'
+import { BANGUNAN, adalahAltar, type Bangunan, type Dunia, type Perintah } from '@hftf/sim'
 import { batasiKamera, pusatkan, type Kamera } from '@hftf/render'
 import type { ModeSentuh } from '@hftf/ui'
 import {
@@ -464,7 +464,7 @@ export class PengendaliSentuh {
     const bAktif = this.kait.bangunanTerpilih()
     if (
       bAktif && bAktif.tim === tim && bAktif.fase === 'aktif' &&
-      (BANGUNAN[bAktif.jenis].melatih.length > 0 || bAktif.jenis === 'altar')
+      (BANGUNAN[bAktif.jenis].melatih.length > 0 || adalahAltar(bAktif))
     ) {
       this.kait.kirim({ jenis: 'rally', bangunanId: bAktif.id, x: wx, y: wy })
       this.kait.tandaiBendera(wx, wy, 'rally')

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { PRIORITAS, SEMUA, frame, url } from '../src/index.js'
+import { PRIORITAS, SEMUA, SEMUA_FAKSI, frame, url } from '../src/index.js'
 
 // Validator aset (PRD §16.2). Path salah atau jumlah frame salah membuat
 // `npm test` GAGAL — bukan jadi kotak kosong saat main.
@@ -16,7 +16,10 @@ function ukuranPng(absolut: string): { w: number; h: number } {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }
 }
 
-const entri = Object.entries(SEMUA)
+const entriDasar = Object.entries(SEMUA)
+// Faksi tambahan (Orc, ...) ikut divalidasi berkas, dimensi, dan alasannya,
+// tetapi tidak dihitung dalam rasio Update 010 — sprite-nya memang tidak ada di sana.
+const entri = [...entriDasar, ...Object.entries(SEMUA_FAKSI)]
 
 describe('manifes aset', () => {
   it('tidak kosong', () => {
@@ -53,8 +56,13 @@ describe('manifes aset', () => {
   })
 
   it('mayoritas aset diambil dari Update 010', () => {
-    const u010 = entri.filter(([, a]) => a.pack === 'u010').length
-    expect(u010 / entri.length).toBeGreaterThan(0.5)
+    const u010 = entriDasar.filter(([, a]) => a.pack === 'u010').length
+    expect(u010 / entriDasar.length).toBeGreaterThan(0.5)
+  })
+
+  it('faksi tambahan tidak bertabrakan kunci dengan set dasar', () => {
+    const bentrok = Object.keys(SEMUA_FAKSI).filter((k) => k in SEMUA)
+    expect(bentrok).toEqual([])
   })
 
   it('frame() tetap di dalam batas sheet dan membungkus dengan benar', () => {

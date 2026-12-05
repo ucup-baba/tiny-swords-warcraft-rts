@@ -4,6 +4,7 @@ import {
   type TambangPetaCustom, type Tim, type TimPemain,
 } from '@hftf/shared'
 import { BANGUNAN } from './definisi/bangunan.js'
+import { adalahPekerja, faksiDariHero, kunciFungsi, pekerjaFaksi } from './definisi/faksi.js'
 import { SEMUA_RISET, type JenisRiset } from './definisi/riset.js'
 import type { PeranHero } from './definisi/unit.js'
 import { buatHalangan, segarkanHalangan, terhalangTile } from './halangan.js'
@@ -13,6 +14,7 @@ import { antreLatih, batalLatih, langkahBangunan, mulaiRevive, mulaiRiset } from
 import { buatDomba, langkahDombaJalan } from './sistem/domba.js'
 import { bayar } from './sistem/ekonomi.js'
 import { pakaiSkill } from './sistem/hero.js'
+import { keadaanOrcUntuk, langkahOrc, pukulGenderang } from './sistem/orc.js'
 import { KAYU_POHON_BARU, langkahPawn } from './sistem/pekerja.js'
 import { buatBangunan, buatUnit } from './sistem/spawn.js'
 import { langkahAkhir } from './sistem/akhir.js'
@@ -46,6 +48,7 @@ function statistikKosong(): Statistik {
 
 function keadaanTim(hero: PeranHero, goldAwal = GOLD_AWAL_BAKU): KeadaanTim {
   return {
+    faksi: faksiDariHero(hero),
     sumberDaya: { gold: goldAwal, kayu: 220, daging: 140 },
     statistik: statistikKosong(),
     heroHidup: null,
@@ -54,6 +57,7 @@ function keadaanTim(hero: PeranHero, goldAwal = GOLD_AWAL_BAKU): KeadaanTim {
     riset: Object.fromEntries(SEMUA_RISET.map((r) => [r, 0])) as Record<JenisRiset, number>,
     matiEkonomiDetik: 0,
     menyerah: false,
+    orc: keadaanOrcUntuk(faksiDariHero(hero)),
   }
 }
 
@@ -189,16 +193,17 @@ function isiPetaKlasik2(dunia: Dunia, daftarSlot: readonly KonfigSlot[]): void {
   for (const [tim, [btx, bty], arah] of [[timA, basisA, 1], [timB, basisB, -1]] as const) {
     const P = (tx: number, ty: number): [number, number] => [keTengahPiksel(tx), keTengahPiksel(ty)]
 
+    const faksi = dunia.tim[tim].faksi
     const [cx, cy] = P(btx, bty)
-    buatBangunan(dunia, tim, 'castle', cx, cy, 'aktif')
+    buatBangunan(dunia, tim, kunciFungsi(faksi, 'pusat'), cx, cy, 'aktif')
 
     const [hx, hy] = P(...dataranDekat(btx - 4 * arah, bty - 4 * arah))
-    buatBangunan(dunia, tim, 'house', hx, hy, 'aktif')
+    buatBangunan(dunia, tim, kunciFungsi(faksi, 'supply'), hx, hy, 'aktif')
 
     // 5 pawn (PRD §9.3).
     for (let i = 0; i < 5; i++) {
       const [px, py] = P(...dataranDekat(btx + (i - 2) * arah, bty + 2 * arah))
-      buatUnit(dunia, tim, 'pawn', px, py)
+      buatUnit(dunia, tim, pekerjaFaksi(faksi), px, py)
     }
 
     // Tambang aman tanpa penjaga, dekat castle (PRD §9.3).
@@ -333,16 +338,17 @@ function isiPetaKepulauan(dunia: Dunia, daftarSlot: readonly KonfigSlot[]): void
 
     if (slot) {
       const tim = slot.tim
+      const faksi = dunia.tim[tim].faksi
 
       const [cx, cy] = P(btx, bty)
-      buatBangunan(dunia, tim, 'castle', cx, cy, 'aktif')
+      buatBangunan(dunia, tim, kunciFungsi(faksi, 'pusat'), cx, cy, 'aktif')
 
       const [hx, hy] = P(...lahanBebas(btx + 4 * sx, bty - 3 * sy, levelBasis, true))
-      buatBangunan(dunia, tim, 'house', hx, hy, 'aktif')
+      buatBangunan(dunia, tim, kunciFungsi(faksi, 'supply'), hx, hy, 'aktif')
 
       for (let i = 0; i < 5; i++) {
         const [px, py] = P(...lahanBebas(btx + (i - 2), bty + 3 * sy, levelBasis))
-        buatUnit(dunia, tim, 'pawn', px, py)
+        buatUnit(dunia, tim, pekerjaFaksi(faksi), px, py)
       }
 
       for (let i = 0; i < 4; i++) {
@@ -463,15 +469,16 @@ function isiPetaCustom(dunia: Dunia, data: DataPetaCustom, daftarSlot: readonly 
     const cx = btx < Math.floor(t.kolom / 2) ? 1 : -1
     const cy = bty < Math.floor(t.baris / 2) ? 1 : -1
 
+    const faksi = dunia.tim[tim].faksi
     const [wx, wy] = P(btx, bty)
-    buatBangunan(dunia, tim, 'castle', wx, wy, 'aktif')
+    buatBangunan(dunia, tim, kunciFungsi(faksi, 'pusat'), wx, wy, 'aktif')
 
     const [hx, hy] = P(...lahanBebas(btx + 4 * cx, bty - 3 * cy, lv))
-    buatBangunan(dunia, tim, 'house', hx, hy, 'aktif')
+    buatBangunan(dunia, tim, kunciFungsi(faksi, 'supply'), hx, hy, 'aktif')
 
     for (let k = 0; k < 5; k++) {
       const [px, py] = P(...lahanBebas(btx + (k - 2), bty + 3 * cy, lv))
-      buatUnit(dunia, tim, 'pawn', px, py)
+      buatUnit(dunia, tim, pekerjaFaksi(faksi), px, py)
     }
 
     const peran = dunia.tim[tim].heroPilihan
@@ -721,7 +728,7 @@ export function terapkanPerintah(dunia: Dunia, tim: Tim, p: Perintah): void {
       const domba = dunia.domba.some((x) => x.id === p.targetId)
       const daging = dunia.daging.some((x) => x.id === p.targetId)
       for (const u of unitMilik(dunia, tim, p.ids)) {
-        if (!u || u.peran !== 'pawn') continue
+        if (!u || !adalahPekerja(u)) continue
         u.targetId = p.targetId
         u.tikPanen = 0
         u.tugas = pohon ? 'tebang' : tambang ? 'tambang' : domba ? 'gembala' : daging ? 'pungut' : 'diam'
@@ -732,7 +739,7 @@ export function terapkanPerintah(dunia: Dunia, tim: Tim, p: Perintah): void {
       const b = cariBangunan(dunia, p.targetId)
       if (!b || b.tim !== tim) return
       for (const u of unitMilik(dunia, tim, p.ids)) {
-        if (!u || u.peran !== 'pawn') continue
+        if (!u || !adalahPekerja(u)) continue
         u.tugas = b.fase === 'konstruksi' ? 'bangun' : 'perbaiki'
         u.targetId = b.id
         batalkanJalur(u)
@@ -740,9 +747,11 @@ export function terapkanPerintah(dunia: Dunia, tim: Tim, p: Perintah): void {
       return
     }
     case 'bangun': {
-      const punyaPawn = dunia.unit.some((u) => u.tim === tim && u.peran === 'pawn')
+      const punyaPawn = dunia.unit.some((u) => u.tim === tim && adalahPekerja(u))
       if (!punyaPawn) return
-      const pawn = unitMilik(dunia, tim, p.ids).find((u) => u?.peran === 'pawn') ?? null
+      // Hanya bangunan faksi sendiri yang boleh didirikan.
+      if (BANGUNAN[p.bangunan].faksi !== dunia.tim[tim].faksi) return
+      const pawn = unitMilik(dunia, tim, p.ids).find((u) => u !== null && u !== undefined && adalahPekerja(u)) ?? null
       // Jika ids diisi tapi bukan pawn milik tim sendiri, tolak perintah tidak sah.
       if (p.ids.length > 0 && !pawn) return
       if (!bolehTaruhBangunan(dunia, p.bangunan, p.x, p.y)) return
@@ -797,6 +806,10 @@ export function terapkanPerintah(dunia: Dunia, tim: Tim, p: Perintah): void {
       dunia.tim[tim].menyerah = true
       return
     }
+    case 'genderang': {
+      pukulGenderang(dunia, tim)
+      return
+    }
   }
 }
 
@@ -830,13 +843,14 @@ export function langkah(dunia: Dunia): void {
     if (u.skillJeda > 0) u.skillJeda -= DT_TETAP
     if (u.tikAksi > 0) u.tikAksi = Math.max(0, u.tikAksi - DT_TETAP)
     if (u.tikAksi <= 0) u.aksi = u.bawaanJenis ? 'bawaDiam' : 'diam'
-    if (u.peran === 'pawn') langkahPawn(dunia, u)
+    if (adalahPekerja(u)) langkahPawn(dunia, u)
     else langkahUnitTempur(dunia, u)
   }
 
   langkahDombaJalan(dunia)
   pisahUnit(dunia)
   langkahProyektil(dunia)
+  langkahOrc(dunia)
 
   // Daging yang tergeletak membusuk supaya peta tidak penuh.
   for (let i = dunia.daging.length - 1; i >= 0; i--) {

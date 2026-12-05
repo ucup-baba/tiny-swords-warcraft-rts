@@ -80,6 +80,12 @@ export class Efek {
         const huruf = k.jenis2 === 'gold' ? 'g' : k.jenis2 === 'kayu' ? 'k' : 'd'
         const warna = k.jenis2 === 'gold' ? '#ffd86b' : k.jenis2 === 'kayu' ? '#c8a978' : '#ff9090'
         this.tambahTeks(k.x, k.y - 60, `+${Math.round(k.jumlah)}${huruf}`, warna, 1.05, 15)
+      } else if (k.jenis === 'rampasan' && k.tim === timSaya) {
+        // Rampasan Orc: angka emas melayang dari target terakhir yang dijarah.
+        const bagian = [k.gold > 0 ? `+${k.gold}g` : '', k.daging > 0 ? `+${k.daging}d` : ''].filter(Boolean).join(' ')
+        this.tambahTeks(k.x, k.y - 72, bagian, '#ffc53d', 1.25, 17)
+      } else if (k.jenis === 'genderang') {
+        this.guncang(k.tim === timSaya ? 7 : 4, 0.45)
       } else if (k.jenis === 'heroNaikLevel' && k.tim === timSaya) {
         this.tambahTeks(0, 0, '', '#ffd86b', 0, 0) // no-op guard
       }

@@ -1,8 +1,9 @@
-import { AVATAR, BANGUNAN_BLUE, HERO_BLUE, SUMBER } from '@hftf/aset'
+import { AVATAR, BANGUNAN_BLUE, HERO_BLUE, ORC, SUMBER, adalahHeroOrcAset, type Aset } from '@hftf/aset'
 import { WARNA_TIM, type Tim } from '@hftf/shared'
 import {
-  BANGUNAN, DETIK_TUMBUH_POHON, KAYU_POHON_BARU, NAMA_BAJU, NAMA_SERANGAN, REVIVE, RISET, SKILL, TINGKAT_MAKS, UNIT,
-  UNIT_REGULER, URUTAN_BANGUN, ringkasCounter, risetDi, supplyMaks, supplyTerpakai,
+  AMARAH, BANGUNAN, DETIK_TUMBUH_POHON, KAYU_POHON_BARU, NAMA_BAJU, NAMA_SERANGAN, REVIVE, RISET, SKILL, TINGKAT_MAKS, UNIT,
+  adalahAltar, adalahPekerja, hitungBatasUnit, kunciFungsi, ringkasCounter, risetDi, supplyMaks, supplyTerpakai,
+  unitRegulerFaksi, urutanBangunFaksi,
   type Bangunan, type Dunia, type JenisRiset, type PeranUnit, type Unit,
 } from '@hftf/sim'
 import type { ModeSentuh } from './menu.js'
@@ -39,6 +40,8 @@ export interface AksiHud {
   layarPenuh?(): void
   toggleKotak?(): void
   lewatPutar?(): void
+  /** Genderang Perang (faksi Orc). */
+  genderang?(): void
 }
 
 const IKON_SUMBER_ASAL = {
@@ -59,6 +62,20 @@ const URUTAN_FILTER: readonly { kunci: FilterUnit; label: string; peranPotret: s
   { kunci: 'hero', label: 'Hero', peranPotret: 'hero' },
 ]
 
+/** Potret cadangan hero faksi mana pun (bila penyedia potret belum siap). */
+function asetPotretHero(peran: string): Aset {
+  if (adalahHeroOrcAset(peran)) return ORC.potret.blue[peran]
+  return HERO_BLUE[peran as keyof typeof HERO_BLUE]?.potret ?? AVATAR['avatar01']!
+}
+
+/** Ikon cadangan bangunan faksi mana pun. */
+function asetIkonBangunan(jenis: string): Aset {
+  const kerajaan = BANGUNAN_BLUE[jenis as keyof typeof BANGUNAN_BLUE]
+  if (kerajaan) return kerajaan
+  const orc = ORC.bangunan.blue[jenis as keyof (typeof ORC.bangunan)['blue']]
+  return orc?.[0] ?? AVATAR['avatar01']!
+}
+
 const el = <K extends keyof HTMLElementTagNameMap>(
   tag: K, kelas?: string, isi?: string,
 ): HTMLElementTagNameMap[K] => {
@@ -68,21 +85,38 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   return e
 }
 
+/**
+ * Kelompok filter sebuah unit, sama untuk semua faksi: pekerja, hero, lalu
+ * kategori tempur (garis depan, jarak jauh, penyerbu, penyembuh, perapal).
+ */
+export function kunciFilter(u: Pick<Unit, 'peran' | 'hero'>): Exclude<FilterUnit, 'semua'> {
+  if (u.hero) return 'hero'
+  if (adalahPekerja(u)) return 'pawn'
+  const def = UNIT[u.peran]
+  if (def.kategori === 'caster') return def.penyembuh ? 'monk' : 'mage'
+  if (def.kategori === 'warrior' || def.kategori === 'archer' || def.kategori === 'lancer') return def.kategori
+  return 'warrior'
+}
+
+/** Label & potret tab filter untuk tim Orc (kunci filter tetap sama). */
+const LABEL_FILTER_ORC: Partial<Record<FilterUnit, { label: string; peranPotret: string }>> = {
+  semua: { label: 'Semua', peranPotret: 'orcPrajurit' },
+  pawn: { label: 'Kuli', peranPotret: 'orcKuli' },
+  warrior: { label: 'Kapak', peranPotret: 'orcPrajurit' },
+  archer: { label: 'Pemburu', peranPotret: 'orcPemburu' },
+  lancer: { label: 'Babi', peranPotret: 'orcBabi' },
+  monk: { label: 'Dukun', peranPotret: 'orcDukun' },
+}
+
 function hitungFilter(dunia: Dunia, tim: Tim): Record<FilterUnit, number> {
   const c: Record<FilterUnit, number> = {
     semua: 0, pawn: 0, warrior: 0, archer: 0, lancer: 0, monk: 0, mage: 0, hero: 0,
   }
   for (const u of dunia.unit) {
     if (u.tim !== tim) continue
-    if (u.hero) {
-      c.hero++
-      c.semua++
-    } else if (u.peran === 'pawn') {
-      c.pawn++
-    } else {
-      c[u.peran as Exclude<FilterUnit, 'semua' | 'hero' | 'pawn'>]++
-      c.semua++
-    }
+    const k = kunciFilter(u)
+    c[k]++
+    if (k !== 'pawn') c.semua++
   }
   return c
 }
@@ -115,6 +149,12 @@ export class Hud {
   private seleksiAksi: HTMLElement
   private toast: HTMLElement
   private toastTimer = 0
+  /** Panel khusus faksi Orc: bar Amarah + tombol Genderang. */
+  private panelOrc: HTMLElement
+  private amarahIsi: HTMLElement
+  private amarahTeks: HTMLElement
+  private tombolGenderang: HTMLButtonElement
+  private kunciOrc = ''
   private tab: Tab = 'bangun'
 
   private potret: PenyediaPotret = () => null
@@ -286,6 +326,21 @@ export class Hud {
       sd.append(kotak)
     }
 
+    this.panelOrc = el('div')
+    this.panelOrc.id = 'panel-orc'
+    this.panelOrc.style.display = 'none'
+    const barAmarah = el('div', 'amarah-bar')
+    barAmarah.title = 'Amarah: terisi dari kerusakan ke musuh, turun setelah 6 detik diam'
+    this.amarahIsi = el('div', 'amarah-isi')
+    this.amarahTeks = el('span', 'amarah-teks', 'Amarah 0')
+    barAmarah.append(this.amarahIsi, this.amarahTeks)
+    this.tombolGenderang = el('button', 'tombol-genderang', 'Genderang [G]')
+    this.tombolGenderang.type = 'button'
+    this.tombolGenderang.title = 'Genderang Perang: +25% kecepatan serang & gerak selama 10 detik'
+    this.tombolGenderang.addEventListener('click', () => this.aksi.genderang?.())
+    this.panelOrc.append(barAmarah, this.tombolGenderang)
+    panggung.append(this.panelOrc)
+
     this.tabEl = el('div')
     this.tabEl.id = 'tab'
     for (const [kunci, label] of [['bangun', 'Bangun'], ['pasukan', 'Pasukan'], ['hero', 'Hero']] as const) {
@@ -383,7 +438,10 @@ export class Hud {
     const mm = String(Math.floor(detik / 60)).padStart(2, '0')
     const ss = String(detik % 60).padStart(2, '0')
     const info = WARNA_TIM[tim]
-    const nama = info.kerajaan
+    // Nama pita mengikuti faksi: Orc memakai "WARBAND", bukan nama kerajaan.
+    const nama = dunia.tim[tim].faksi === 'orc'
+      ? `${info.kerajaan.split(' ')[0]} WARBAND`
+      : info.kerajaan
     const labelFps = fps && fps > 0 ? `${Math.round(fps)} FPS` : ''
     const kunci = `${tim}|${nama}|${mm}:${ss}|${mode}|${labelFps}`
     if (kunci === this.kunciPita) return
@@ -412,6 +470,28 @@ export class Hud {
       this.cacheSumber[k] = v
       this.sumberEl[k]!.textContent = v
     }
+    this.perbaruiPanelOrc(dunia, tim)
+  }
+
+  /** Bar Amarah & tombol Genderang; hanya tampil untuk tim faksi Orc. */
+  private perbaruiPanelOrc(dunia: Dunia, tim: Tim): void {
+    const o = dunia.tim[tim].orc
+    const amarah = o ? Math.floor(o.amarah) : 0
+    const sisa = o ? Math.ceil(o.genderangSisa) : 0
+    const kunci = o ? `${amarah}|${sisa}` : '-'
+    if (kunci === this.kunciOrc) return
+    this.kunciOrc = kunci
+    this.panelOrc.style.display = o ? '' : 'none'
+    if (!o) return
+    const penuh = amarah >= AMARAH.maks
+    this.amarahIsi.style.width = `${sisa > 0 ? (sisa / AMARAH.genderangDetik) * 100 : (amarah / AMARAH.maks) * 100}%`
+    this.amarahIsi.classList.toggle('penuh', penuh)
+    this.amarahIsi.classList.toggle('berbunyi', sisa > 0)
+    this.amarahTeks.textContent = sisa > 0 ? `Genderang ${sisa} dtk` : `Amarah ${amarah}`
+    const siap = penuh && sisa <= 0
+    this.tombolGenderang.classList.toggle('siap', siap)
+    this.tombolGenderang.setAttribute('aria-disabled', String(!siap))
+    this.tombolGenderang.textContent = sisa > 0 ? `Berbunyi ${sisa}` : 'Genderang [G]'
   }
 
   private setPotretSeleksi(src: string | null): void {
@@ -467,12 +547,12 @@ export class Hud {
     let aktif: FilterUnit | null = null
     if (unitTerpilih.length > 0) {
       const semuaHero = unitTerpilih.every((u) => u.hero)
-      const peranUnik = new Set(unitTerpilih.map((u) => u.peran))
+      const kunciUnik = new Set(unitTerpilih.map((u) => kunciFilter(u)))
       if (semuaHero && unitTerpilih.length === hit.hero) aktif = 'hero'
-      else if (peranUnik.size === 1) {
-        const p = unitTerpilih[0]!.peran as FilterUnit
+      else if (kunciUnik.size === 1) {
+        const p = kunciFilter(unitTerpilih[0]!)
         if (unitTerpilih.length === hit[p]) aktif = p
-      } else if (unitTerpilih.every((u) => u.peran !== 'pawn') && unitTerpilih.length === hit.semua) {
+      } else if (unitTerpilih.every((u) => !adalahPekerja(u)) && unitTerpilih.length === hit.semua) {
         aktif = 'semua'
       }
     }
@@ -483,7 +563,9 @@ export class Hud {
     this.tabUnitEl.textContent = ''
 
     const heroHidup = dunia.unit.find((u) => u.tim === tim && u.hero)
-    for (const item of URUTAN_FILTER) {
+    const orc = dunia.tim[tim].faksi === 'orc'
+    for (const asal of URUTAN_FILTER) {
+      const item = orc ? { ...asal, ...LABEL_FILTER_ORC[asal.kunci] } : asal
       const n = hit[item.kunci]
       if (n <= 0) continue
       const btn = el('button', 'tab-unit-btn')
@@ -494,7 +576,7 @@ export class Hud {
 
       const im = el('img')
       if (item.kunci === 'hero' && heroHidup) {
-        im.src = this.potret(`hero:${heroHidup.peran}`) ?? urlAset(HERO_BLUE[heroHidup.peran as keyof typeof HERO_BLUE].potret, this.basis)
+        im.src = this.potret(`hero:${heroHidup.peran}`) ?? urlAset(asetPotretHero(heroHidup.peran), this.basis)
       } else {
         im.src = this.potret(item.peranPotret) ?? urlAset(AVATAR['avatar01']!, this.basis)
       }
@@ -507,25 +589,29 @@ export class Hud {
   /** Kartu produksi sidebar (tanpa scrollbar, dengan info counter & progres pelatihan %). */
   perbaruiKisi(dunia: Dunia, tim: Tim, bangunanTerpilih: Bangunan | null): void {
     const s = dunia.tim[tim].sumberDaya
+    const faksi = dunia.tim[tim].faksi
+    const urutanBangun = urutanBangunFaksi(faksi)
+    const unitReguler = unitRegulerFaksi(faksi)
     const aktif = dunia.bangunan.filter((b) => b.tim === tim && b.fase === 'aktif')
 
     // Hitung kunci struktural supaya DOM kartu tidak dihancurkan 60x/detik.
     let kunci = `${this.tab}|`
     if (this.tab === 'bangun') {
-      kunci += URUTAN_BANGUN.map((j) => {
+      kunci += urutanBangun.map((j) => {
         const d = BANGUNAN[j]
         return `${j}:${s.gold >= d.gold && s.kayu >= d.kayu ? 1 : 0}`
       }).join(',')
     } else if (this.tab === 'pasukan') {
-      kunci += UNIT_REGULER.map((p) => {
+      kunci += unitReguler.map((p) => {
         const d = UNIT[p]
         const punya = bangunanTerpilih?.jenis === d.dariBangunan || aktif.some((b) => b.jenis === d.dariBangunan)
         const mampu = s.gold >= d.gold && s.kayu >= d.kayu && s.daging >= d.daging
-        return `${p}:${punya && mampu ? 1 : 0}`
+        const batas = hitungBatasUnit(dunia, tim, p)
+        return `${p}:${punya && mampu ? 1 : 0}:${batas ? `${batas.jumlah}/${batas.maks}` : ''}`
       }).join(',')
     } else {
       const k = dunia.tim[tim]
-      const punyaAltar = aktif.some((b) => b.jenis === 'altar')
+      const punyaAltar = aktif.some((b) => adalahAltar(b))
       const hidup = dunia.unit.find((u) => u.tim === tim && u.hero)
       kunci += k.heroGugur
         ? `gugur:${k.heroGugur.level}:${punyaAltar ? 1 : 0}:${s.gold >= REVIVE.goldPerLevel * k.heroGugur.level && s.daging >= REVIVE.daging ? 1 : 0}`
@@ -538,11 +624,11 @@ export class Hud {
       this.kartuSapuan.clear()
 
       if (this.tab === 'bangun') {
-        for (const jenis of URUTAN_BANGUN) {
+        for (const jenis of urutanBangun) {
           const def = BANGUNAN[jenis]
           const mampu = s.gold >= def.gold && s.kayu >= def.kayu
           this.kisi.append(this.kartu({
-            ikon: this.potret(`bg:${jenis}`) ?? urlAset(BANGUNAN_BLUE[jenis]!, this.basis),
+            ikon: this.potret(`bg:${jenis}`) ?? urlAset(asetIkonBangunan(jenis), this.basis),
             nama: def.nama,
             biaya: `${def.gold}g ${def.kayu}k`,
             mati: !mampu,
@@ -550,17 +636,20 @@ export class Hud {
           }))
         }
       } else if (this.tab === 'pasukan') {
-        for (const peran of UNIT_REGULER) {
+        for (const peran of unitReguler) {
           const def = UNIT[peran]
           const punya = bangunanTerpilih?.jenis === def.dariBangunan || aktif.some((b) => b.jenis === def.dariBangunan)
           const mampu = s.gold >= def.gold && s.kayu >= def.kayu && s.daging >= def.daging
           const rc = ringkasCounter(def.serangan)
+          // Kuli Orc berbatas per Benteng Suku: tampilkan n/maks di baris counter.
+          const batas = hitungBatasUnit(dunia, tim, peran)
+          const penuh = batas !== null && batas.jumlah >= batas.maks
           const kartu = this.kartu({
             ikon: this.potret(peran) ?? urlAset(AVATAR['avatar01']!, this.basis),
             nama: def.nama,
             biaya: `${def.gold}g ${def.daging}d${def.kayu > 0 ? ` ${def.kayu}k` : ''}`,
-            counter: `${NAMA_SERANGAN[def.serangan]} · vs ${rc.kuat}`,
-            mati: !mampu || !punya,
+            counter: batas ? `${def.nama} ${batas.jumlah}/${batas.maks}` : `${NAMA_SERANGAN[def.serangan]} · vs ${rc.kuat}`,
+            mati: !mampu || !punya || penuh,
             unit: true,
             klik: () => this.aksi.latih(peran),
           })
@@ -576,9 +665,9 @@ export class Hud {
         const k = dunia.tim[tim]
         if (k.heroGugur) {
           const biayaGold = REVIVE.goldPerLevel * k.heroGugur.level
-          const punyaAltar = aktif.some((b) => b.jenis === 'altar')
+          const punyaAltar = aktif.some((b) => adalahAltar(b))
           this.kisi.append(this.kartu({
-            ikon: this.potret(`hero:${k.heroGugur.peran}`) ?? urlAset(HERO_BLUE[k.heroGugur.peran].potret, this.basis),
+            ikon: this.potret(`hero:${k.heroGugur.peran}`) ?? urlAset(asetPotretHero(k.heroGugur.peran), this.basis),
             nama: punyaAltar ? 'Bangkitkan' : 'Perlu Altar',
             biaya: `${biayaGold}g ${REVIVE.daging}d`,
             mati: !punyaAltar || s.gold < biayaGold || s.daging < REVIVE.daging,
@@ -586,7 +675,7 @@ export class Hud {
           }))
           const catatan = el('div', 'cip', punyaAltar
             ? `Hero Lv${k.heroGugur.level} siap dibangkitkan di Altar`
-            : 'Hero gugur. Bangun Altar of Heroes dulu!')
+            : `Hero gugur. Bangun ${BANGUNAN[kunciFungsi(faksi, 'altar')].nama} dulu!`)
           catatan.style.gridColumn = '1 / -1'
           this.kisi.append(catatan)
         } else {
@@ -649,7 +738,7 @@ export class Hud {
       this.setPotretSeleksi(
         this.potret(`bg:${bangunanTerpilih.jenis}:${bangunanTerpilih.tim}`) ??
         this.potret(`bg:${bangunanTerpilih.jenis}`) ??
-        urlAset(BANGUNAN_BLUE[bangunanTerpilih.jenis]!, this.basis),
+        urlAset(asetIkonBangunan(bangunanTerpilih.jenis), this.basis),
       )
       const porsiHp = Math.max(0, Math.min(1, bangunanTerpilih.hp / bangunanTerpilih.hpMaks))
       this.setHpSeleksi(
@@ -663,7 +752,7 @@ export class Hud {
       if (bangunanTerpilih.fase === 'konstruksi') {
         const porsiBangun = Math.round((1 - Math.max(0, bangunanTerpilih.sisaBangun) / def.waktuBangun) * 100)
         const jmlPekerja = dunia.unit.filter(
-          (u) => u.tim === bangunanTerpilih.tim && u.peran === 'pawn' && u.tugas === 'bangun' && u.targetId === bangunanTerpilih.id,
+          (u) => u.tim === bangunanTerpilih.tim && adalahPekerja(u) && u.tugas === 'bangun' && u.targetId === bangunanTerpilih.id,
         ).length
         if (jmlPekerja === 0) {
           detail = `Menunggu Pawn • ${porsiBangun}%`
@@ -717,7 +806,7 @@ export class Hud {
     const defUtama = UNIT[utama.peran]
     this.setPotretSeleksi(
       utama.hero
-        ? (this.potret(`hero:${utama.peran}`) ?? urlAset(HERO_BLUE[utama.peran as keyof typeof HERO_BLUE].potret, this.basis))
+        ? (this.potret(`hero:${utama.peran}`) ?? urlAset(asetPotretHero(utama.peran), this.basis))
         : (this.potret(utama.peran) ?? urlAset(AVATAR['avatar01']!, this.basis)),
     )
     const porsiHp = Math.max(0, Math.min(1, utama.hp / utama.hpMaks))
@@ -748,7 +837,7 @@ export class Hud {
         m.dataset['unitId'] = String(u.id)
         const im = el('img')
         im.src = u.hero
-          ? (this.potret(`hero:${u.peran}`) ?? urlAset(HERO_BLUE[u.peran as keyof typeof HERO_BLUE].potret, this.basis))
+          ? (this.potret(`hero:${u.peran}`) ?? urlAset(asetPotretHero(u.peran), this.basis))
           : (this.potret(u.peran) ?? urlAset(AVATAR['avatar01']!, this.basis))
         const bar = el('div', 'mini-hp')
         const isi = el('div')
@@ -869,10 +958,10 @@ export class Hud {
         im.src = this.potret(sedangLatih.peran) ?? urlAset(AVATAR['avatar01']!, this.basis)
         judul = `Melatih ${UNIT[sedangLatih.peran].nama}`
       } else if (sedangRiset) {
-        im.src = this.potret(`bg:${b.jenis}`) ?? urlAset(BANGUNAN_BLUE[b.jenis]!, this.basis)
+        im.src = this.potret(`bg:${b.jenis}`) ?? urlAset(asetIkonBangunan(b.jenis), this.basis)
         judul = `Riset ${RISET[sedangRiset.jenis].nama}`
       } else if (sedangRevive) {
-        im.src = this.potret(`hero:${sedangRevive.peran}`) ?? urlAset(HERO_BLUE[sedangRevive.peran].potret, this.basis)
+        im.src = this.potret(`hero:${sedangRevive.peran}`) ?? urlAset(asetPotretHero(sedangRevive.peran), this.basis)
         judul = `Bangkit ${UNIT[sedangRevive.peran].nama}`
       }
       const sapuan = el('div', 'sapuan-gelap')
@@ -952,7 +1041,7 @@ export class Hud {
       const sibuk = dunia.bangunan.some((x) => x.tim === tim && x.riset?.jenis === r)
       return `${r}:${lv}:${mampu ? 1 : 0}:${sibuk ? 1 : 0}`
     }).join(',')
-    if (b.jenis === 'altar') {
+    if (adalahAltar(b)) {
       kunci += `altar:${k.heroGugur?.level ?? 0}:${b.revive ? 1 : 0}:${s.gold >= REVIVE.goldPerLevel * (k.heroGugur?.level ?? 1) && s.daging >= REVIVE.daging ? 1 : 0}`
     }
 
@@ -993,7 +1082,7 @@ export class Hud {
           this.risetSapuan.set(r, { sapuan, badge })
           this.seleksiAksi.append(btn)
         }
-      } else if (b.jenis === 'altar' && b.fase === 'aktif' && k.heroGugur && !b.revive) {
+      } else if (adalahAltar(b) && b.fase === 'aktif' && k.heroGugur && !b.revive) {
         const biayaGold = REVIVE.goldPerLevel * k.heroGugur.level
         const btn = el('button', 'cmd-btn riset merah')
         btn.type = 'button'

@@ -225,6 +225,32 @@ img, canvas { image-rendering: pixelated; }
 }
 .sumber img { width: 24px; height: 24px; flex: none; object-fit: contain; }
 
+/* Panel Orc melayang di atas peta, di bawah pita status: sidebar tidak muat
+   satu baris lagi tanpa memotong kartu bangunan ke-7. */
+#panel-orc {
+  position: absolute; top: 52px; left: 10px; width: 300px; z-index: 12;
+  display: flex; align-items: center; gap: 5px; height: 30px;
+  padding: 2px 4px; background: rgba(32, 20, 14, 0.72); border-radius: 6px;
+}
+.amarah-bar {
+  position: relative; flex: 1; height: 22px; overflow: hidden;
+  background: #2a1a14; border: 2px solid #4a2a1c; border-radius: 4px;
+}
+.amarah-isi { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(#e0603a, #a8321c); transition: width 0.2s; }
+.amarah-isi.penuh { background: linear-gradient(#ff8a3d, #d8401c); box-shadow: 0 0 8px #ff6a2a; }
+.amarah-isi.berbunyi { background: linear-gradient(#ffd36b, #e07a1c); }
+.amarah-teks {
+  position: relative; display: block; text-align: center; line-height: 18px;
+  font-size: 12px; font-weight: 700; color: #fff4e0; text-shadow: 0 1px 0 #000;
+}
+.tombol-genderang {
+  height: 28px; padding: 0 8px; font-family: inherit; font-size: 12px; font-weight: 700;
+  color: #8a7a6a; background: #3a2a20; border: 2px solid #5a3a28; border-radius: 4px;
+  cursor: not-allowed; white-space: nowrap;
+}
+.tombol-genderang.siap { color: #fff4e0; background: #b8401c; border-color: #ffb050; cursor: pointer; animation: denyut-genderang 0.9s infinite; }
+@keyframes denyut-genderang { 50% { box-shadow: 0 0 10px #ff8a3d; } }
+
 #tab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; flex: none; }
 .tab-tombol {
   height: 34px; padding: 0 4px;
@@ -603,7 +629,7 @@ img, canvas { image-rendering: pixelated; }
 }
 .slot-header, .slot-baris {
   display: grid;
-  grid-template-columns: 24px 82px 1fr 78px 138px;
+  grid-template-columns: 24px 82px 1fr 64px 82px 138px;
   gap: 6px;
   align-items: center;
 }

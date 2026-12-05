@@ -24,6 +24,13 @@ export function hashDunia(dunia: Dunia): string {
     serap(`${tim}:${n(k.sumberDaya.gold)},${n(k.sumberDaya.kayu)},${n(k.sumberDaya.daging)},`)
     serap(`${k.heroHidup ?? '-'},${k.heroGugur ? `${k.heroGugur.peran}@${k.heroGugur.level}` : '-'},`)
     serap(`${k.statistik.bunuh},${k.statistik.gugur},${k.menyerah ? 1 : 0};`)
+    // Hanya faksi selain Kerajaan: hash match Kerajaan tidak berubah (spec Orc §4.3).
+    if (k.faksi !== 'kerajaan') serap(`F${k.faksi},`)
+    if (k.orc) {
+      const o = k.orc
+      serap(`O${n(o.amarah)},${n(o.amarahDiamDetik)},${n(o.genderangSisa)},${n(o.rampasan.gold)},`)
+      serap(`${n(o.rampasan.daging)},${o.rampasanGold},${o.rampasanDaging};`)
+    }
   }
 
   for (const b of dunia.bangunan) {

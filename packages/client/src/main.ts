@@ -1,7 +1,7 @@
 import {
   BANGUNAN_BLUE, BANGUNAN_FASE, BANGUNAN_RED, BANGUNAN_U010_WARNA, BARIS,
-  HERO_BLUE, HERO_RED, KURSOR, PAWN_FREE, SUMBER, UNIT_BLUE, UNIT_RED, UNIT_U010_WARNA,
-  type Aset, type PeranHeroAset,
+  BARIS_ORC, HERO_BLUE, HERO_RED, KURSOR, ORC, PAWN_FREE, SUMBER, TAG_KULI, UNIT_BLUE, UNIT_RED, UNIT_U010_WARNA,
+  WARNA_ORC, WARNA_ORC_BANGUNAN, type Aset, type PeranHeroAset, type WarnaOrc, type WarnaOrcBangunan,
 } from '@hftf/aset'
 import {
   Efek, LapisanFog, Minimap, PeremajaTerrain, batasiKamera, buatKamera, buatKursorAksi,
@@ -16,11 +16,11 @@ import {
   type DataPetaCustom, type KonfigMatch, type Tim, type TimPemain,
 } from '@hftf/shared'
 import {
-  BANGUNAN, REVIVE, RISET, TINGKAT_MAKS, UNIT, buatAi, buatDunia, buatSnapshot, langkahAi, langkahBanyak,
+  AMARAH, BANGUNAN, REVIVE, RISET, TINGKAT_MAKS, UNIT, adalahAltar, adalahPekerja, buatAi, buatDunia, buatSnapshot, langkahAi, langkahBanyak,
   hitungFog, supplyMaks, supplyTerpakai, terapkanPerintah, terapkanSnapshot, timMenang,
   type Bangunan, type Dunia, type JenisRiset, type KeadaanAi, type PeranUnit, type Perintah, type Snapshot, type Unit,
 } from '@hftf/sim'
-import { Hud, Lobi, bangunGaya, buatKonfirmasi, buatMenuJeda, urlAset, type FilterUnit, type ModeSentuh, type PerintahKartu } from '@hftf/ui'
+import { Hud, Lobi, bangunGaya, buatKonfirmasi, buatMenuJeda, kunciFilter, urlAset, type FilterUnit, type ModeSentuh, type PerintahKartu } from '@hftf/ui'
 import {
   bangunanDiTitik, buatInput, fokusKeCastle, gulirKamera, perbaruiMouseDunia,
   perintahKlikKanan, pilihKursorKonteks, pilihPawnBangun, seleksiKotak, sumberDiTitik, unitDiTitik, bolehTaruh,
@@ -175,7 +175,7 @@ class Permainan {
       bangkitkanHero: () => {
         if (!this.dunia) return
         const altar = this.dunia.bangunan.find(
-          (b) => b.tim === this.timSaya && b.jenis === 'altar' && b.fase === 'aktif')
+          (b) => b.tim === this.timSaya && adalahAltar(b) && b.fase === 'aktif')
         if (!altar) {
           this.hud.tampilkanToast('Bangun Altar of Heroes dulu untuk membangkitkan Hero!', true)
           return
@@ -195,6 +195,7 @@ class Permainan {
         this.kirim({ jenis: 'bangkitkanHero', bangunanId: altar.id })
       },
       pilihFilterUnit: (filter) => this.pilihFilter(filter),
+      genderang: () => this.pukulGenderang(),
       perintahUnit: (cmd) => this.jalankanPerintahKartu(cmd),
       fokusUnit: (unitId) => {
         this.input.unitTerpilih = new Set([unitId])
@@ -459,7 +460,33 @@ class Permainan {
     const heroSet = (t: Tim) => (t === 'red' ? HERO_RED : HERO_BLUE)
     const bgSet = (t: Tim) => (t === 'red' ? BANGUNAN_RED : BANGUNAN_BLUE)
 
+    // Faksi Orc: sheet berwarna sendiri bila ada, selain itu Blue lalu di-recolor.
+    const orcW = (t: Tim): { w: WarnaOrc; tint: Tim } =>
+      (WARNA_ORC as readonly string[]).includes(t) ? { w: t as WarnaOrc, tint: 'blue' } : { w: 'blue', tint: t }
+    const orcWB = (t: Tim): { w: WarnaOrcBangunan; tint: Tim } =>
+      (WARNA_ORC_BANGUNAN as readonly string[]).includes(t) ? { w: t as WarnaOrcBangunan, tint: 'blue' } : { w: 'blue', tint: t }
+
     this.hud.pasangPotret((peran) => {
+      if (peran.startsWith('bg:orc')) {
+        const [, jenis, overrideTim] = peran.split(':')
+        const { w, tint: tw } = orcWB((overrideTim as Tim) || timAktif)
+        const a = ORC.bangunan[w][jenis as keyof (typeof ORC.bangunan)['blue']]?.[0]
+        return a ? potongSprite(a, 0, 64, tw) : null
+      }
+      if (peran.startsWith('hero:orc')) {
+        const { w, tint: tw } = orcW(timAktif)
+        const a = ORC.potret[w][peran.slice(5) as keyof (typeof ORC.potret)['blue']]
+        return a ? potongSprite(a, 0, 64, tw) : null
+      }
+      if (peran === 'orcKuli') {
+        const { w, tint: tw } = orcWB(timAktif)
+        return potongSprite(ORC.kuli[w], TAG_KULI.idle[0], 64, tw)
+      }
+      if (peran.startsWith('orc')) {
+        const { w, tint: tw } = orcW(timAktif)
+        const a = ORC.unit[w][peran as keyof (typeof ORC.unit)['blue']]
+        return a ? potongSprite(a, BARIS_ORC.idle, 64, tw) : null
+      }
       if (peran.startsWith('bg:')) {
         const [, jenis, overrideTim] = peran.split(':')
         const t = (overrideTim as Tim) || timAktif
@@ -801,13 +828,22 @@ class Permainan {
     return total
   }
 
+  /** Genderang Perang (Orc). Ditolak di sisi klien dengan toast supaya pemain tahu alasannya. */
+  private pukulGenderang(): void {
+    if (!this.dunia) return
+    const o = this.dunia.tim[this.timSaya].orc
+    if (!o) return
+    if (o.genderangSisa > 0) { this.hud.tampilkanToast('Genderang sedang berbunyi', true); return }
+    if (o.amarah < AMARAH.maks) { this.hud.tampilkanToast('Amarah belum penuh', true); return }
+    this.kirim({ jenis: 'genderang' })
+  }
+
   private pilihFilter(filter: FilterUnit): void {
     if (!this.dunia) return
     const cocok = this.dunia.unit.filter((u) => {
       if (u.tim !== this.timSaya) return false
-      if (filter === 'semua') return u.peran !== 'pawn'
-      if (filter === 'hero') return u.hero
-      return !u.hero && u.peran === filter
+      if (filter === 'semua') return !adalahPekerja(u)
+      return kunciFilter(u) === filter
     })
     this.input.unitTerpilih = new Set(cocok.map((u) => u.id))
     this.input.bangunanTerpilih = null
@@ -982,7 +1018,7 @@ class Permainan {
           const b = this.bangunanTerpilih()
           if (
             b && b.tim === this.timSaya && b.fase === 'aktif' &&
-            (BANGUNAN[b.jenis].melatih.length > 0 || b.jenis === 'altar')
+            (BANGUNAN[b.jenis].melatih.length > 0 || adalahAltar(b))
           ) {
             this.kirim({ jenis: 'rally', bangunanId: b.id, x: wx, y: wy })
             this.efek.tandaiPerintah(wx, wy, 'rally')
@@ -1069,7 +1105,7 @@ class Permainan {
           this.efek.tandaiPerintah(wx, wy, 'serang')
         } else {
           const b = this.bangunanTerpilih()
-          if (b && b.tim === this.timSaya && b.fase === 'aktif' && (BANGUNAN[b.jenis].melatih.length > 0 || b.jenis === 'altar')) {
+          if (b && b.tim === this.timSaya && b.fase === 'aktif' && (BANGUNAN[b.jenis].melatih.length > 0 || adalahAltar(b))) {
             this.kirim({ jenis: 'rally', bangunanId: b.id, x: wx, y: wy })
             this.efek.tandaiPerintah(wx, wy, 'rally')
           }
@@ -1105,19 +1141,20 @@ class Permainan {
         return
       }
       if (e.code === 'KeyH' && ids.length > 0) { this.kirim({ jenis: 'tahan', ids }); return }
+      if (e.code === 'KeyG' && !e.repeat) { this.pukulGenderang(); return }
       if (e.code === 'Home') { fokusKeCastle(this.dunia, this.timSaya, this.kam); return }
 
       if (e.code === 'F1') {
         e.preventDefault()
         this.input.unitTerpilih = new Set(
-          this.dunia.unit.filter((u) => u.tim === this.timSaya && u.peran === 'pawn').map((u) => u.id))
+          this.dunia.unit.filter((u) => u.tim === this.timSaya && adalahPekerja(u)).map((u) => u.id))
         this.perbaruiHud()
         return
       }
       if (e.code === 'F2') {
         e.preventDefault()
         this.input.unitTerpilih = new Set(
-          this.dunia.unit.filter((u) => u.tim === this.timSaya && u.peran !== 'pawn').map((u) => u.id))
+          this.dunia.unit.filter((u) => u.tim === this.timSaya && !adalahPekerja(u)).map((u) => u.id))
         this.perbaruiHud()
         return
       }

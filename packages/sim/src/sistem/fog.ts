@@ -1,5 +1,7 @@
 import { BONUS_TANAH_TINGGI, TILE, TINGGI, type Tim } from '@hftf/shared'
 import { BANGUNAN } from '../definisi/bangunan.js'
+import { adalahPekerja, adalahPertahanan, adalahPusat } from '../definisi/faksi.js'
+import { UNIT } from '../definisi/unit.js'
 import type { Dunia, Unit } from '../tipe.js'
 import { keTile, tinggiDi } from '../terrain.js'
 import { sekutu } from '../util.js'
@@ -36,8 +38,8 @@ export function buatFog(kolom: number, baris: number): Fog {
 
 function jarakPandangUnit(u: Unit): number {
   if (u.hero) return PANDANG.hero
-  if (u.peran === 'pawn') return PANDANG.pawn
-  if (u.peran === 'archer' || u.peran === 'mage') return PANDANG.jauh
+  if (adalahPekerja(u)) return PANDANG.pawn
+  if (UNIT[u.peran].peranTempur === 'jarakJauh') return PANDANG.jauh
   return PANDANG.tempur
 }
 
@@ -97,8 +99,8 @@ export function hitungFog(dunia: Dunia): void {
     }
     for (const b of dunia.bangunan) {
       if (!sekutu(b.tim, tim, dunia) || b.fase === 'hancur') continue
-      const r = b.jenis === 'castle' ? PANDANG.castle
-        : b.jenis === 'tower' ? PANDANG.tower
+      const r = adalahPusat(b) ? PANDANG.castle
+        : adalahPertahanan(b) ? PANDANG.tower
         : PANDANG.bangunanLain
       tandai(dunia, fog, b.x, b.y, r)
     }

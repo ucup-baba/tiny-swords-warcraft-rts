@@ -14,10 +14,30 @@ const MAKS_MENIT = Number(process.env.MAKS ?? 45)
 const MAKS_TICK = MAKS_MENIT * 60 * 60
 /** Sampel keadaan tiap 30 detik permainan. */
 const JEDA_SAMPEL = 30 * 60
+/**
+ * Faksi tiap sisi (spec faksi Orc §7.2). FAKSI_A=orc FAKSI_B=kerajaan
+ * mengadu Orc lawan Kerajaan; posisi start ditukar di setengah match dan hero
+ * tiap faksi digilir. Tanpa variabel ini perilakunya sama seperti dulu.
+ */
+const FAKSI_A = process.env.FAKSI_A ?? 'kerajaan'
+const FAKSI_B = process.env.FAKSI_B ?? 'kerajaan'
+const KESULITAN = process.env.KES ?? 'normal'
+const ANTAR_FAKSI = FAKSI_A !== FAKSI_B
+const HERO = { kerajaan: ['king', 'champion', 'knight', 'berserker'], orc: ['orcKepalaSuku', 'orcBilahAngin', 'orcPenenunPetir'] }
 
-function mainkan(seed) {
-  const d = sim.buatDunia({ seed, heroBlue: 'king', heroRed: 'champion' })
-  const ai = { blue: sim.buatAi('blue', 'normal', seed), red: sim.buatAi('red', 'normal', seed) }
+function heroUntuk(faksi, i) {
+  const daftar = HERO[faksi]
+  if (!daftar) throw new Error(`faksi tidak dikenal: ${faksi}`)
+  return daftar[i % daftar.length]
+}
+
+function mainkan(seed, i) {
+  // Antar faksi: A di blue untuk match genap, di red untuk match ganjil.
+  const aDiBlue = !ANTAR_FAKSI || i % 2 === 0
+  const heroBlue = ANTAR_FAKSI ? heroUntuk(aDiBlue ? FAKSI_A : FAKSI_B, i >> 1) : 'king'
+  const heroRed = ANTAR_FAKSI ? heroUntuk(aDiBlue ? FAKSI_B : FAKSI_A, i >> 1) : 'champion'
+  const d = sim.buatDunia({ seed, heroBlue, heroRed })
+  const ai = { blue: sim.buatAi('blue', KESULITAN, seed), red: sim.buatAi('red', KESULITAN, seed) }
   const sampel = []
 
   let tick = 0
@@ -29,8 +49,13 @@ function mainkan(seed) {
   }
   sampel.push(potret(d, tick))
 
+  const pemenang = d.hasil.jenis === 'menang' ? d.hasil.tim : null
   return {
     seed,
+    heroBlue,
+    heroRed,
+    faksiMenang: pemenang ? d.tim[pemenang].faksi : null,
+    sisiAMenang: pemenang ? (pemenang === 'blue') === aDiBlue : null,
     tick,
     menit: tick / 3600,
     hasil: d.hasil.jenis === 'menang' ? d.hasil.tim : d.hasil.jenis,
@@ -44,8 +69,8 @@ function mainkan(seed) {
 
 function potret(d, tick) {
   const per = (tim) => ({
-    pawn: d.unit.filter((u) => u.tim === tim && u.peran === 'pawn').length,
-    tentara: d.unit.filter((u) => u.tim === tim && u.peran !== 'pawn' && !u.hero).length,
+    pawn: d.unit.filter((u) => u.tim === tim && sim.adalahPekerja(u)).length,
+    tentara: d.unit.filter((u) => u.tim === tim && !sim.adalahPekerja(u) && !u.hero).length,
     hero: d.unit.filter((u) => u.tim === tim && u.hero).length,
     bangunan: d.bangunan.filter((b) => b.tim === tim && b.fase === 'aktif').length,
     gold: Math.round(d.tim[tim].sumberDaya.gold),
@@ -56,7 +81,7 @@ function potret(d, tick) {
 }
 
 const hasil = []
-for (let i = 0; i < JUMLAH; i++) hasil.push(mainkan(SEED + i * 1013))
+for (let i = 0; i < JUMLAH; i++) hasil.push(mainkan(SEED + i * 1013, i))
 
 // --- Laporan --------------------------------------------------------------
 const menit = hasil.map((h) => h.menit).sort((a, b) => a - b)
@@ -66,6 +91,24 @@ const hitung = (v) => hasil.filter((h) => h.hasil === v).length
 console.log(`\n=== ${JUMLAH} match AI vs AI (batas ${MAKS_MENIT} menit) ===`)
 console.log(`durasi  min ${menit[0].toFixed(1)}  p25 ${persentil(0.25).toFixed(1)}  median ${persentil(0.5).toFixed(1)}  p75 ${persentil(0.75).toFixed(1)}  maks ${menit[menit.length - 1].toFixed(1)} menit`)
 console.log(`hasil   blue ${hitung('blue')}  red ${hitung('red')}  draw ${hitung('draw')}  tak selesai ${hitung('berlangsung')}`)
+if (ANTAR_FAKSI) {
+  const selesai = hasil.filter((h) => h.sisiAMenang !== null)
+  const menangA = selesai.filter((h) => h.sisiAMenang).length
+  console.log(`faksi   ${FAKSI_A} ${menangA}  ${FAKSI_B} ${selesai.length - menangA}  ` +
+    `(win rate ${FAKSI_A} ${selesai.length ? ((menangA / selesai.length) * 100).toFixed(0) : '-'}%, kesulitan ${KESULITAN})`)
+  for (const f of [FAKSI_A, FAKSI_B]) {
+    const perHero = {}
+    for (const h of hasil) {
+      for (const [hero, tim] of [[h.heroBlue, 'blue'], [h.heroRed, 'red']]) {
+        if (!HERO[f].includes(hero)) continue
+        perHero[hero] ??= { main: 0, menang: 0 }
+        perHero[hero].main++
+        if (h.hasil === tim) perHero[hero].menang++
+      }
+    }
+    console.log(`        ${f}: ` + Object.entries(perHero).map(([k, v]) => `${k} ${v.menang}/${v.main}`).join('  '))
+  }
+}
 console.log(`cepat   <4 menit: ${hasil.filter((h) => h.menit < 4).length}   <2 menit: ${hasil.filter((h) => h.menit < 2).length}`)
 
 const totalBunuh = hasil.reduce((a, h) => a + h.stat.blue.bunuh + h.stat.red.bunuh, 0)

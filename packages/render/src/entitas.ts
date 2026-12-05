@@ -1,12 +1,12 @@
 import {
   BANGUNAN_BLUE, BANGUNAN_FASE, BANGUNAN_RED, BANGUNAN_U010_WARNA, BARIS, DEKO, DEKO_FREE,
-  EDITOR_U010, EFEK, GOBLIN as ASET_GOBLIN, HERO_BLUE, HERO_RED, PAWN_FREE, POHON_FREE, SUMBER,
-  TERRAIN, TERRAIN_FREE, UNIT_BLUE, UNIT_RED, UNIT_U010_WARNA,
-  frame, jumlahFrameBaris, type Aset,
+  BARIS_ORC, EDITOR_U010, EFEK, GOBLIN as ASET_GOBLIN, HERO_BLUE, HERO_RED, ORC, PAWN_FREE, POHON_FREE, SUMBER,
+  TAG_KULI, TERRAIN, TERRAIN_FREE, UNIT_BLUE, UNIT_RED, UNIT_U010_WARNA, WARNA_ORC, WARNA_ORC_BANGUNAN,
+  frame, jumlahFrameBaris, type Aset, type JenisBangunanOrcAset, type TagKuli, type WarnaOrc, type WarnaOrcBangunan,
 } from '@hftf/aset'
 import { TILE, WARNA_TIM, type JenisDekoCustom, type Tim, type VarianPohonCustom } from '@hftf/shared'
 import {
-  AMBANG_API, BANGUNAN, adalahJembatan, adalahRamp, keTile, peranGoblin, pernahLihat, sekutu, terlihatDi, tinggiDi,
+  AMBANG_API, BANGUNAN, adalahAltar, adalahJembatan, adalahPekerja, adalahRamp, keTile, peranGoblin, pernahLihat, sekutu, terlihatDi, tinggiDi,
   type Bangunan, type Dunia, type Unit,
 } from '@hftf/sim'
 import { gambarDari, gambarTim } from './gambar.js'
@@ -146,28 +146,40 @@ function barisArcherSerang(sudut: number): number {
   return 6
 }
 
-function asetPawnFree(u: Unit): Aset {
+/** Sheet Orc berwarna sendiri bila ada; selain itu Blue lalu di-recolor ke warna tim. */
+function warnaSheetOrc(tim: Tim): { w: WarnaOrc; tint: Tim } {
+  return (WARNA_ORC as readonly string[]).includes(tim) ? { w: tim as WarnaOrc, tint: 'blue' } : { w: 'blue', tint: tim }
+}
+function warnaSheetOrcBangunan(tim: Tim): { w: WarnaOrcBangunan; tint: Tim } {
+  return (WARNA_ORC_BANGUNAN as readonly string[]).includes(tim)
+    ? { w: tim as WarnaOrcBangunan, tint: 'blue' }
+    : { w: 'blue', tint: tim }
+}
+
+const adalahUnitOrc = (peran: string): peran is keyof (typeof ORC.unit)['blue'] => peran in ORC.unit.blue
+const adalahBangunanOrc = (jenis: string): jenis is JenisBangunanOrcAset => jenis in ORC.konstruksi
+
+/** Pilih tag animasi pekerja — dipakai Pawn (sheet terpisah) maupun Kuli Orc (satu sheet bertag). */
+function tagPekerja(u: Unit): TagKuli {
   const sedangLari = u.aksi === 'lari' || u.aksi === 'bawaLari'
-
-  // 1. Membawa hasil panen: gunakan sprite Pawn + kayu/emas/daging menyatu.
-  if (u.bawaanJenis === 'kayu') return sedangLari ? PAWN_FREE.lariKayu : PAWN_FREE.idleKayu
-  if (u.bawaanJenis === 'gold') return sedangLari ? PAWN_FREE.lariGold : PAWN_FREE.idleGold
-  if (u.bawaanJenis === 'daging') return sedangLari ? PAWN_FREE.lariDaging : PAWN_FREE.idleDaging
-
-  // 2. Sedang mengayun alat (interaksi aktif)
-  if (u.aksi === 'tebang') return PAWN_FREE.aksiKapak
-  if (u.aksi === 'tambang') return PAWN_FREE.aksiBeliung
-  if (u.aksi === 'bangun') return PAWN_FREE.aksiPalu
-  if (u.aksi === 'sembelih' || u.aksi === 'serang') return PAWN_FREE.aksiPisau
-
-  // 3. Berjalan atau diam bersiap sesuai tugas (kapak/beliung/palu/pisau sudah di tangan)
-  if (u.tugas === 'tebang') return sedangLari ? PAWN_FREE.lariKapak : PAWN_FREE.idleKapak
-  if (u.tugas === 'tambang') return sedangLari ? PAWN_FREE.lariBeliung : PAWN_FREE.idleBeliung
-  if (u.tugas === 'bangun' || u.tugas === 'perbaiki') return sedangLari ? PAWN_FREE.lariPalu : PAWN_FREE.idlePalu
+  if (u.bawaanJenis === 'kayu') return sedangLari ? 'lariKayu' : 'idleKayu'
+  if (u.bawaanJenis === 'gold') return sedangLari ? 'lariGold' : 'idleGold'
+  if (u.bawaanJenis === 'daging') return sedangLari ? 'lariDaging' : 'idleDaging'
+  if (u.aksi === 'tebang') return 'aksiKapak'
+  if (u.aksi === 'tambang') return 'aksiBeliung'
+  if (u.aksi === 'bangun') return 'aksiPalu'
+  if (u.aksi === 'sembelih' || u.aksi === 'serang') return 'aksiPisau'
+  if (u.tugas === 'tebang') return sedangLari ? 'lariKapak' : 'idleKapak'
+  if (u.tugas === 'tambang') return sedangLari ? 'lariBeliung' : 'idleBeliung'
+  if (u.tugas === 'bangun' || u.tugas === 'perbaiki') return sedangLari ? 'lariPalu' : 'idlePalu'
   if (u.tugas === 'gembala' || u.tugas === 'pungut' || u.tugas === 'serang' || u.tugas === 'serangPindah') {
-    return sedangLari ? PAWN_FREE.lariPisau : PAWN_FREE.idlePisau
+    return sedangLari ? 'lariPisau' : 'idlePisau'
   }
-  return sedangLari ? PAWN_FREE.lari : PAWN_FREE.idle
+  return sedangLari ? 'lari' : 'idle'
+}
+
+function asetPawnFree(u: Unit): Aset {
+  return PAWN_FREE[tagPekerja(u)]
 }
 
 function asetUnit(u: Unit, tim: Tim, t: number): { aset: Aset; indeks: number; skala: number; timWarna?: Tim } {
@@ -187,6 +199,20 @@ function asetUnit(u: Unit, tim: Tim, t: number): { aset: Aset; indeks: number; s
     }
     const baris = aksi === 'serang' ? 2 : aksi === 'lari' ? 1 : 0
     return { aset: a, indeks: frameDiBaris(a, baris, t, fase), skala: 0.62 }
+  }
+
+  if (adalahUnitOrc(u.peran)) {
+    const { w, tint: tintOrc } = warnaSheetOrc(tim)
+    const a = ORC.unit[w][u.peran]
+    const awal = aksi === 'serang' ? BARIS_ORC.serang : aksi === 'lari' ? BARIS_ORC.lari : BARIS_ORC.idle
+    const indeks = awal + (Math.floor(t * a.fps + fase) % BARIS_ORC.panjang)
+    return { aset: a, indeks, skala: u.hero ? 0.74 : 0.68, timWarna: tintOrc }
+  }
+  if (u.peran === 'orcKuli') {
+    const { w, tint: tintOrc } = warnaSheetOrcBangunan(tim)
+    const a = ORC.kuli[w]
+    const [awal, panjang] = TAG_KULI[tagPekerja(u)]
+    return { aset: a, indeks: awal + (Math.floor(t * a.fps + fase) % panjang), skala: 0.68, timWarna: tintOrc }
   }
 
   if (u.hero) {
@@ -230,9 +256,19 @@ function asetUnit(u: Unit, tim: Tim, t: number): { aset: Aset; indeks: number; s
   }
 }
 
+function asetBangunanOrc(b: Bangunan, jenis: JenisBangunanOrcAset, tim: Tim): { aset: Aset; timWarna?: Tim } {
+  const pilih = (daftar: readonly Aset[]): Aset => daftar[b.id % daftar.length]!
+  if (b.fase === 'konstruksi') return { aset: pilih(ORC.konstruksi[jenis]) }
+  if (b.fase === 'hancur') return { aset: pilih(ORC.hancur[jenis]) }
+  const { w, tint } = warnaSheetOrcBangunan(tim)
+  return { aset: pilih(ORC.bangunan[w][jenis]), timWarna: tint }
+}
+
 function asetBangunan(b: Bangunan, tim: Tim): { aset: Aset; timWarna?: Tim } | null {
+  if (adalahBangunanOrc(b.jenis)) return asetBangunanOrc(b, b.jenis, tim)
+  const jenis = b.jenis
   if (b.fase === 'konstruksi') {
-    const map: Record<Bangunan['jenis'], Aset> = {
+    const map: Record<typeof jenis, Aset> = {
       castle: BANGUNAN_FASE.castleKonstruksi,
       house: BANGUNAN_FASE.houseKonstruksi,
       tower: BANGUNAN_FASE.towerKonstruksi,
@@ -241,10 +277,10 @@ function asetBangunan(b: Bangunan, tim: Tim): { aset: Aset; timWarna?: Tim } | n
       monastery: BANGUNAN_FASE.monasteryKonstruksi,
       altar: BANGUNAN_FASE.altarKonstruksi,
     }
-    return { aset: map[b.jenis] }
+    return { aset: map[jenis] }
   }
   if (b.fase === 'hancur') {
-    const map: Record<Bangunan['jenis'], Aset> = {
+    const map: Record<typeof jenis, Aset> = {
       castle: BANGUNAN_FASE.castleHancur,
       house: BANGUNAN_FASE.houseHancur,
       tower: BANGUNAN_FASE.towerHancur,
@@ -253,13 +289,13 @@ function asetBangunan(b: Bangunan, tim: Tim): { aset: Aset; timWarna?: Tim } | n
       monastery: BANGUNAN_FASE.monasteryHancur,
       altar: BANGUNAN_FASE.altarHancur,
     }
-    return { aset: map[b.jenis] }
+    return { aset: map[jenis] }
   }
-  if ((tim === 'purple' || tim === 'yellow') && (b.jenis === 'castle' || b.jenis === 'house' || b.jenis === 'tower')) {
-    return { aset: BANGUNAN_U010_WARNA[tim][b.jenis], timWarna: 'blue' }
+  if ((tim === 'purple' || tim === 'yellow') && (jenis === 'castle' || jenis === 'house' || jenis === 'tower')) {
+    return { aset: BANGUNAN_U010_WARNA[tim][jenis], timWarna: 'blue' }
   }
   const B = bangunanPack(tim)
-  const aset = B[b.jenis]
+  const aset = B[jenis]
   return aset ? { aset, timWarna: warnaTintUmum(tim) } : null
 }
 
@@ -489,7 +525,7 @@ export function gambarEntitas(
   if (opsi.terpilihUnit.size > 0) {
     for (const u of dunia.unit) {
       if (
-        u.peran === 'pawn' && u.targetId !== null && opsi.terpilihUnit.has(u.id) &&
+        adalahPekerja(u) && u.targetId !== null && opsi.terpilihUnit.has(u.id) &&
         (u.tugas === 'tebang' || u.tugas === 'tambang' || u.tugas === 'gembala' || u.tugas === 'pungut' || u.tugas === 'pulang')
       ) {
         targetSumberSet.add(u.targetId)
@@ -531,7 +567,7 @@ export function gambarEntitas(
       opsi.terpilihBangunan === b.id &&
       b.tim === timSaya &&
       b.fase === 'aktif' &&
-      (BANGUNAN[b.jenis].melatih.length > 0 || b.jenis === 'altar')
+      (BANGUNAN[b.jenis].melatih.length > 0 || adalahAltar(b))
     ) {
       rallyAktif = b
     }
@@ -694,6 +730,16 @@ export function gambarEntitas(
         // Sheet Free Pack Pawn sudah membawa bayangan bawaan di bawah kaki.
         if (!(u.peran === 'pawn' && u.campId === null)) {
           bayangan(ctx, ux, uy, u.hero ? 20 : 15)
+        }
+        // Aura merah berdenyut selama Genderang Perang tim Orc berbunyi.
+        if ((dunia.tim[u.tim]?.orc?.genderangSisa ?? 0) > 0) {
+          ctx.save()
+          ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 9 + u.id)
+          ctx.fillStyle = '#ff3a1c'
+          ctx.beginPath()
+          ctx.ellipse(ux, uy + 2, u.hero ? 30 : 24, u.hero ? 12 : 10, 0, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
         }
         const { aset, indeks, skala, timWarna } = asetUnit(u, u.tim, t)
         sprite(ctx, aset, indeks, ux, uy, skala, u.arah < 0, PIJAK, 0, timWarna)

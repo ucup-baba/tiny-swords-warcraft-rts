@@ -1,12 +1,14 @@
 import { DT_TETAP } from '@hftf/shared'
 import { acak } from '../rng.js'
 import { BANGUNAN } from '../definisi/bangunan.js'
+import { adalahAltar } from '../definisi/faksi.js'
 import { RISET, TINGKAT_MAKS, risetDi, type JenisRiset } from '../definisi/riset.js'
 import { REVIVE, UNIT } from '../definisi/unit.js'
 import { posisiBebasDekat } from '../halangan.js'
 import type { Bangunan, Dunia } from '../tipe.js'
 import { musuhTerdekat } from '../util.js'
 import { buatDomba } from './domba.js'
+import { hitungBatasUnit } from './orc.js'
 import { buatUnit } from './spawn.js'
 import { adalahUnit } from '../util.js'
 import { hpMaksHero, lukaiBangunan, tembak } from './tempur.js'
@@ -33,8 +35,8 @@ export function langkahBangunan(dunia: Dunia, b: Bangunan): void {
 
 /** Setelan respawn domba ternak: Castle menjaga 4 domba awal, tiap House menambah +2. */
 const SETELAN_DOMBA = {
-  castle: { jeda: 25, maks: 4, radius: 460 },
-  house: { jeda: 30, maks: 2, radius: 260 },
+  pusat: { jeda: 25, maks: 4, radius: 460 },
+  supply: { jeda: 30, maks: 2, radius: 260 },
 } as const
 
 /**
@@ -42,8 +44,9 @@ const SETELAN_DOMBA = {
  * daging di sekitar markas terus beregenerasi (PRD §3).
  */
 function langkahDomba(dunia: Dunia, b: Bangunan): void {
-  if (b.jenis !== 'castle' && b.jenis !== 'house') return
-  const set = SETELAN_DOMBA[b.jenis]
+  const fungsi = BANGUNAN[b.jenis].fungsi
+  if (fungsi !== 'pusat' && fungsi !== 'supply') return
+  const set = SETELAN_DOMBA[fungsi]
 
   if (b.jedaDomba > 0) {
     b.jedaDomba -= DT_TETAP
@@ -106,7 +109,7 @@ function langkahRiset(dunia: Dunia, b: Bangunan): void {
 }
 
 function langkahRevive(dunia: Dunia, b: Bangunan): void {
-  if (b.jenis !== 'altar' || !b.revive) return
+  if (!adalahAltar(b) || !b.revive) return
 
   b.revive.sisaDetik -= DT_TETAP
   if (b.revive.sisaDetik > 0) return
@@ -157,6 +160,8 @@ export function antreLatih(dunia: Dunia, b: Bangunan, peran: Parameters<typeof b
   if (!BANGUNAN[b.jenis].melatih.includes(peran)) return 'Bangunan ini tidak melatih unit itu'
   if (b.antrean.length >= 5) return 'Antrean penuh'
   const def = UNIT[peran]
+  const batas = hitungBatasUnit(dunia, b.tim, peran)
+  if (batas && batas.jumlah >= batas.maks) return `Batas ${def.nama} tercapai`
   const s = dunia.tim[b.tim].sumberDaya
   if (s.gold < def.gold || s.kayu < def.kayu || s.daging < def.daging) return 'Sumber daya kurang'
   s.gold -= def.gold
@@ -207,7 +212,7 @@ export function mulaiRiset(dunia: Dunia, b: Bangunan, jenis: JenisRiset): string
 
 /** Mulai membangkitkan hero yang gugur di altar ini (PRD §11.3). */
 export function mulaiRevive(dunia: Dunia, b: Bangunan): string | null {
-  if (b.jenis !== 'altar') return 'Bukan Altar of Heroes'
+  if (!adalahAltar(b)) return 'Bukan Altar'
   if (b.fase !== 'aktif') return 'Altar belum aktif'
   if (b.revive) return 'Altar sedang membangkitkan hero'
 
