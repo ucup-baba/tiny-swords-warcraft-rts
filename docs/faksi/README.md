@@ -17,7 +17,7 @@ bangunan, atau mekanik khas dari game lain. Nama file sprite lama di `sprites-ma
 | 2 | **Orc** | Penjarah: kuat karena menyerang | Bisa dimainkan |
 | 3 | **Mayat Hidup** | Siklus kematian | Bisa dimainkan |
 | 4 | **Elf Hutan** | Hutan yang hidup | Rencana |
-| 5 | **Robot** | Mesin dan jaringan energi | Rencana |
+| 5 | **Robot** | Mesin dan jaringan energi | Bisa dimainkan (dikerjakan sebelum Elf) |
 | 6 | **Alien** | Mutasi dan perpindahan | Rencana |
 
 Urutan pengerjaan mengikuti nomor. Faksi berikutnya baru dimulai setelah faksi
@@ -58,12 +58,16 @@ gilirannya tiba.
 - Unit mendapat bonus (regenerasi atau sulit terlihat) saat berdiri dekat pohon.
 - Kuat di jarak jauh, rapuh di jarak dekat.
 
-### 5. Robot — mesin dan jaringan energi (draf)
+### 5. Robot — mesin dan jaringan energi
 
-- Tidak memakai daging. Sumber daya **Energi** dihasilkan generator.
-- Bangunan hanya berfungsi di dalam jangkauan jaringan energi; putuskan jaringannya
-  dan basisnya mati.
-- Unit tidak bisa disembuhkan, hanya **diperbaiki** pekerja, dan bisa dipasangi modul.
+- **Energi** menggantikan daging: Inti Pabrik dan tiap Pembangkit aktif menghasilkan
+  30 Energi per menit. Unit Rakit tidak memanen domba dan dibatasi per Inti.
+- **Jaringan daya**: bangunan produksi, Menara Tesla, dan Stasiun Rakit Ulang hanya
+  bekerja dalam 400 px dari Inti atau Pembangkit. Hancurkan Pembangkitnya dan
+  antrean latih, riset, serta menaranya berhenti.
+- Unit 10% lebih tangguh dan 6% lebih lambat; hanya diperbaiki Teknisi dan Lonjakan Daya.
+- Sprite **digambar baru** di atas susunan sheet Kerajaan, bukan cat ulang.
+- Detail lengkap: [spec Robot](../superpowers/specs/2026-12-05-faksi-robot-design.md), hasil uji keseimbangan di PRD §23.
 
 ### 6. Alien — mutasi dan perpindahan (draf)
 
