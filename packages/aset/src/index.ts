@@ -6,3 +6,4 @@
 export * from './jenis.js'
 export * from './manifes.js'
 export * from './orc.js'
+export * from './mayat.js'

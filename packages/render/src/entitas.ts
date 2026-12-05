@@ -1,6 +1,6 @@
 import {
   BANGUNAN_BLUE, BANGUNAN_FASE, BANGUNAN_RED, BANGUNAN_U010_WARNA, BARIS, DEKO, DEKO_FREE,
-  BARIS_ORC, EDITOR_U010, EFEK, GOBLIN as ASET_GOBLIN, HERO_BLUE, HERO_RED, ORC, PAWN_FREE, POHON_FREE, SUMBER,
+  BARIS_ORC, EDITOR_U010, PADANAN_BANGUNAN_MAYAT, PADANAN_UNIT_MAYAT, adalahBangunanMayatAset, adalahUnitMayatAset, cermin, EFEK, GOBLIN as ASET_GOBLIN, HERO_BLUE, HERO_RED, ORC, PAWN_FREE, POHON_FREE, SUMBER,
   TAG_KULI, TERRAIN, TERRAIN_FREE, UNIT_BLUE, UNIT_RED, UNIT_U010_WARNA, WARNA_ORC, WARNA_ORC_BANGUNAN,
   frame, jumlahFrameBaris, type Aset, type JenisBangunanOrcAset, type TagKuli, type WarnaOrc, type WarnaOrcBangunan,
 } from '@hftf/aset'
@@ -201,6 +201,14 @@ function asetUnit(u: Unit, tim: Tim, t: number): { aset: Aset; indeks: number; s
     return { aset: a, indeks: frameDiBaris(a, baris, t, fase), skala: 0.62 }
   }
 
+  // Mayat Hidup: gambar seperti padanan Kerajaannya, lalu ganti sumber ke sheet cermin.
+  if (adalahUnitMayatAset(u.peran)) {
+    const peranMayat = u.peran
+    const padanan = PADANAN_UNIT_MAYAT[peranMayat] as Unit['peran']
+    const hasil = asetUnit({ ...u, peran: padanan, hero: peranMayat !== 'mhPenenunKabut' && u.hero }, tim, t)
+    return { ...hasil, aset: cermin(hasil.aset, peranMayat), skala: peranMayat === 'mhPenenunKabut' ? 0.8 : hasil.skala }
+  }
+
   if (adalahUnitOrc(u.peran)) {
     const { w, tint: tintOrc } = warnaSheetOrc(tim)
     const a = ORC.unit[w][u.peran]
@@ -266,6 +274,10 @@ function asetBangunanOrc(b: Bangunan, jenis: JenisBangunanOrcAset, tim: Tim): { 
 
 function asetBangunan(b: Bangunan, tim: Tim): { aset: Aset; timWarna?: Tim } | null {
   if (adalahBangunanOrc(b.jenis)) return asetBangunanOrc(b, b.jenis, tim)
+  if (adalahBangunanMayatAset(b.jenis)) {
+    const r = asetBangunan({ ...b, jenis: PADANAN_BANGUNAN_MAYAT[b.jenis] }, tim)
+    return r ? { ...r, aset: cermin(r.aset) } : null
+  }
   const jenis = b.jenis
   if (b.fase === 'konstruksi') {
     const map: Record<typeof jenis, Aset> = {

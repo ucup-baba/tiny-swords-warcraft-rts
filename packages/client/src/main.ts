@@ -2,6 +2,7 @@ import {
   BANGUNAN_BLUE, BANGUNAN_FASE, BANGUNAN_RED, BANGUNAN_U010_WARNA, BARIS,
   BARIS_ORC, HERO_BLUE, HERO_RED, KURSOR, ORC, PAWN_FREE, SUMBER, TAG_KULI, UNIT_BLUE, UNIT_RED, UNIT_U010_WARNA,
   WARNA_ORC, WARNA_ORC_BANGUNAN, type Aset, type PeranHeroAset, type WarnaOrc, type WarnaOrcBangunan,
+  PADANAN_BANGUNAN_MAYAT, PADANAN_UNIT_MAYAT, adalahBangunanMayatAset, adalahUnitMayatAset, cermin, potretMayat,
 } from '@hftf/aset'
 import {
   Efek, LapisanFog, Minimap, PeremajaTerrain, batasiKamera, buatKamera, buatKursorAksi,
@@ -466,62 +467,80 @@ class Permainan {
     const orcWB = (t: Tim): { w: WarnaOrcBangunan; tint: Tim } =>
       (WARNA_ORC_BANGUNAN as readonly string[]).includes(t) ? { w: t as WarnaOrcBangunan, tint: 'blue' } : { w: 'blue', tint: t }
 
-    this.hud.pasangPotret((peran) => {
+    // Mayat Hidup: potret diambil dari padanan Kerajaan lalu sumbernya diganti ke sheet cermin.
+    const potretDasar = (peran: string, cer: (a: Aset) => Aset): string | null => {
+      const potong = (a: Aset, indeks: number, ukuran: number, t?: Tim): string | null => potongSprite(cer(a), indeks, ukuran, t)
+
       if (peran.startsWith('bg:orc')) {
         const [, jenis, overrideTim] = peran.split(':')
         const { w, tint: tw } = orcWB((overrideTim as Tim) || timAktif)
         const a = ORC.bangunan[w][jenis as keyof (typeof ORC.bangunan)['blue']]?.[0]
-        return a ? potongSprite(a, 0, 64, tw) : null
+        return a ? potong(a, 0, 64, tw) : null
       }
       if (peran.startsWith('hero:orc')) {
         const { w, tint: tw } = orcW(timAktif)
         const a = ORC.potret[w][peran.slice(5) as keyof (typeof ORC.potret)['blue']]
-        return a ? potongSprite(a, 0, 64, tw) : null
+        return a ? potong(a, 0, 64, tw) : null
       }
       if (peran === 'orcKuli') {
         const { w, tint: tw } = orcWB(timAktif)
-        return potongSprite(ORC.kuli[w], TAG_KULI.idle[0], 64, tw)
+        return potong(ORC.kuli[w], TAG_KULI.idle[0], 64, tw)
       }
       if (peran.startsWith('orc')) {
         const { w, tint: tw } = orcW(timAktif)
         const a = ORC.unit[w][peran as keyof (typeof ORC.unit)['blue']]
-        return a ? potongSprite(a, BARIS_ORC.idle, 64, tw) : null
+        return a ? potong(a, BARIS_ORC.idle, 64, tw) : null
       }
       if (peran.startsWith('bg:')) {
         const [, jenis, overrideTim] = peran.split(':')
         const t = (overrideTim as Tim) || timAktif
         if ((t === 'purple' || t === 'yellow') && (jenis === 'castle' || jenis === 'house' || jenis === 'tower')) {
-          return potongSprite(BANGUNAN_U010_WARNA[t][jenis], 0, 64, 'blue')
+          return potong(BANGUNAN_U010_WARNA[t][jenis], 0, 64, 'blue')
         }
         const a = bgSet(t)[jenis as keyof typeof BANGUNAN_BLUE]
-        return a ? potongSprite(a, 0, 64, tint(t)) : null
+        return a ? potong(a, 0, 64, tint(t)) : null
       }
       if (peran.startsWith('hero:')) {
         const h = peran.slice(5) as keyof typeof HERO_BLUE
         const a = heroSet(timAktif)[h]?.potret
-        return a ? potongSprite(a, 0, 64, tint(timAktif)) : null
+        return a ? potong(a, 0, 64, tint(timAktif)) : null
       }
       switch (peran) {
-        case 'pawn': return potongSprite(PAWN_FREE.idle, 0, 64, timAktif)
+        case 'pawn': return potong(PAWN_FREE.idle, 0, 64, timAktif)
         case 'warrior':
         case 'archer': {
           if (timAktif === 'purple' || timAktif === 'yellow') {
             const a = UNIT_U010_WARNA[timAktif][peran]
-            return potongSprite(a, BARIS.idle * a.kolom, 64, 'blue')
+            return potong(a, BARIS.idle * a.kolom, 64, 'blue')
           }
           const a = unitSet(timAktif)[peran]
-          return potongSprite(a, BARIS.idle * a.kolom, 64, tint(timAktif))
+          return potong(a, BARIS.idle * a.kolom, 64, tint(timAktif))
         }
-        case 'lancer': return potongSprite(unitSet(timAktif).lancerIdle, 0, 64, tint(timAktif))
-        case 'monk': return potongSprite(unitSet(timAktif).monkIdle, 0, 64, tint(timAktif))
-        case 'mage': return potongSprite(unitSet(timAktif).mageIdle, 0, 64, tint(timAktif))
-        case 'pohon': return potongSprite(SUMBER.pohon, 0, 64)
-        case 'tunggul': return potongSprite(SUMBER.pohon, 8, 64)
-        case 'tambang': return potongSprite(SUMBER.tambangAktif, 0, 64)
-        case 'domba': return potongSprite(SUMBER.dombaDiam, 0, 64)
-        case 'daging': return potongSprite(SUMBER.dagingDiam, 0, 64)
+        case 'lancer': return potong(unitSet(timAktif).lancerIdle, 0, 64, tint(timAktif))
+        case 'monk': return potong(unitSet(timAktif).monkIdle, 0, 64, tint(timAktif))
+        case 'mage': return potong(unitSet(timAktif).mageIdle, 0, 64, tint(timAktif))
+        case 'pohon': return potong(SUMBER.pohon, 0, 64)
+        case 'tunggul': return potong(SUMBER.pohon, 8, 64)
+        case 'tambang': return potong(SUMBER.tambangAktif, 0, 64)
+        case 'domba': return potong(SUMBER.dombaDiam, 0, 64)
+        case 'daging': return potong(SUMBER.dagingDiam, 0, 64)
         default: return null
       }
+    }
+    this.hud.pasangPotret((peran) => {
+      const [awalan, kunci, ...sisa] = peran.includes(':') ? peran.split(':') : ['', peran]
+      if (kunci && adalahBangunanMayatAset(kunci)) {
+        return potretDasar([awalan, PADANAN_BANGUNAN_MAYAT[kunci], ...sisa].join(':'), (a) => cermin(a))
+      }
+      if (kunci && adalahUnitMayatAset(kunci)) {
+        const pd = PADANAN_UNIT_MAYAT[kunci]
+        if (awalan === 'hero') {
+          if (kunci === 'mhPenenunKabut') return potongSprite(potretMayat(kunci), 0, 64, tint(timAktif))
+          return potretDasar(`hero:${pd}`, (a) => cermin(a))
+        }
+        return potretDasar(pd, (a) => cermin(a, kunci))
+      }
+      return potretDasar(peran, (a) => a)
     })
 
     const houseAset = (timAktif === 'purple' || timAktif === 'yellow')

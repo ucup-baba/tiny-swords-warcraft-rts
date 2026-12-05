@@ -224,6 +224,8 @@ img, canvas { image-rendering: pixelated; }
   ${sembilanIris(UI.panelUkir3, 10, basis, 3)};
 }
 .sumber img { width: 24px; height: 24px; flex: none; object-fit: contain; }
+.sumber.jiwa img { filter: hue-rotate(95deg) saturate(1.6) brightness(1.15); }
+.sumber.jiwa span { color: #b8f58c; }
 
 /* Panel Orc melayang di atas peta, di bawah pita status: sidebar tidak muat
    satu baris lagi tanpa memotong kartu bangunan ke-7. */

@@ -84,6 +84,15 @@ export class Efek {
         // Rampasan Orc: angka emas melayang dari target terakhir yang dijarah.
         const bagian = [k.gold > 0 ? `+${k.gold}g` : '', k.daging > 0 ? `+${k.daging}d` : ''].filter(Boolean).join(' ')
         this.tambahTeks(k.x, k.y - 72, bagian, '#ffc53d', 1.25, 17)
+      } else if (k.jenis === 'jiwa' && k.tim === timSaya && k.jumlah > 1) {
+        // Jiwa Mayat Hidup dari kematian di dekat basis (aliran +1 Makam tidak ditampilkan).
+        this.tambahTeks(k.x, k.y - 66, `+${k.jumlah} jiwa`, '#9be36b', 1.2, 16)
+      } else if (k.jenis === 'bangkit') {
+        this.partikel.push({
+          aset: EFEK.nisan, fps: 12, totalFrame: EFEK.nisan.kolom * EFEK.nisan.baris,
+          x: k.x, y: k.y - 10, umur: 0, skala: 0.85,
+        })
+        this.tambahTeks(k.x, k.y - 70, 'Bangkit!', '#9be36b', 1.1, 15)
       } else if (k.jenis === 'genderang') {
         this.guncang(k.tim === timSaya ? 7 : 4, 0.45)
       } else if (k.jenis === 'heroNaikLevel' && k.tim === timSaya) {
