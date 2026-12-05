@@ -1063,5 +1063,5 @@ disetel adalah batas Penggali dan aliran Makam.
 | AC-22.4 | Penyembuhan khusus | Monk Kerajaan sekutu tidak memulihkan Prajurit Tulang; Pendeta Ratap memulihkannya saat menembak |
 | AC-22.5 | Kerajaan tidak berubah | `packages/sim/test/regresi-hash.test.ts` lulus |
 | AC-22.6 | Seimbang | `FAKSI_A=mayat FAKSI_B=kerajaan N=20 node scripts/uji-seimbang.mjs` untuk `SEED=0`, `77777`, `424242` → win rate gabungan 40–60%, `<2 menit: 0` |
-| AC-22.7 | Aset | `node scripts/salin-aset-mayat.mjs` → 99 dari 99 entri lolos |
+| AC-22.7 | Aset | `node scripts/salin-aset-faksi.mjs mayat` → 99 dari 99 entri lolos |
 | AC-22.8 | Seimbang lawan Orc | Sama dengan AC-22.6 dengan `FAKSI_B=orc` → win rate gabungan 40–60% |
