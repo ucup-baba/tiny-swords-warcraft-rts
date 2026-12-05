@@ -190,3 +190,16 @@ Penyeimbangan: Robot lawan Kerajaan, Orc, dan Mayat Hidup, 3 seed, target 40–6
 | **R3** | Manifes cermin Robot, salin aset, render, HUD, lobi |
 | **R4** | AI dan uji seimbang |
 | **R5** | Dokumentasi, `pnpm run periksa`, commit |
+
+## Catatan implementasi (2026-12-05)
+
+Yang berbeda dari spec di atas setelah implementasi dan uji seimbang (PRD §23):
+
+| Bagian | Spec | Implementasi | Alasan |
+|---|---|---|---|
+| Unit Rakit | Maks 7 per Inti | Maks **5** per Inti | Uji seimbang: dengan 6 Robot menang 62–63% lawan semua faksi |
+| Lonjakan Daya | Perbaiki 100 HP, +15 Energi | Perbaiki **75** HP, **+10** Energi | Kordo hero terkuat; uji seimbang |
+| Penempatan AI | Acak ±360 dari Inti | Acak ±300; menara maju 260, geser 90 (faksi lain 420 / 380 / 140) | Bangunan AI tetap di dalam jaringan 400 px |
+| Pembuat sprite | agy CLI menggambar, Claude Code meninjau | Penjaga Baja oleh agy; semua sheet lain **digambar Claude Code** lewat skrip LibreSprite (`skrip/figur_umum.js` untuk figur, `skrip/bangunan.js` untuk bangunan) | Kuota agy terlalu lambat |
+| Pemeriksa gaya | Palet Robot | Palet Robot ditambah warna outline `#161c2e` | Sheet efek asli tidak punya outline, padahal outline wajib |
+| Tes jaringan daya AI | Tidak ada bangunan tanpa daya | Boleh tanpa daya bila Inti/Pembangkit di dekatnya dihancurkan | Lawan memang bisa mematikan basis Robot (kelemahan yang disengaja) |

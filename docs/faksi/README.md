@@ -131,7 +131,7 @@ Sprite yang sudah jadi disalin ke `custom_assets/<Faksi>/` dan didaftarkan di
 | Orc | Lengkap: pekerja, 5 unit, 3 hero, 7 bangunan + Altar Leluhur, disalin ke `custom_assets/Orc` | — |
 | Mayat Hidup | Lengkap: 99 sheet cermin set Kerajaan yang dicat ulang agy CLI lewat LibreSprite dan lolos `scripts/periksa-gaya.py`, disalin ke `custom_assets/MayatHidup` | — |
 | Elf Hutan | — | Semua |
-| Robot | Golem (`sprites-maker/golem`) mungkin bisa dipakai ulang | Hampir semua |
+| Robot | Lengkap: 99 sheet susunan set Kerajaan yang **digambar baru** (bukan cat ulang) oleh Claude Code lewat skrip LibreSprite di `sprites-maker/robot`, lolos `scripts/periksa-gaya.py --baru`, disalin ke `custom_assets/Robot` | — |
 | Alien | — | Semua |
 
 ## Syarat selesai
