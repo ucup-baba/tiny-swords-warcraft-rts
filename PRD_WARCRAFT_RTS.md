@@ -988,3 +988,80 @@ ditukar di setengah match, hero dirotasi, batas 25 menit:
 | AC-21.4 | Genderang Perang | Bertempur sampai Amarah 100 → tekan `G` → aura merah 10 detik, unit menyerang dan bergerak lebih cepat |
 | AC-21.5 | Kerajaan tidak berubah | `packages/sim/test/regresi-hash.test.ts` lulus |
 | AC-21.6 | Seimbang | `FAKSI_A=orc FAKSI_B=kerajaan N=30 node scripts/uji-seimbang.mjs` untuk `SEED=0`, `77777`, `424242` → win rate gabungan 40–60%, `<2 menit: 0` |
+
+## 22. Faksi Mayat Hidup — Siklus Kematian **[BARU — Revisi 2.3]**
+
+Mayat Hidup adalah faksi ketiga. Rancangan lengkapnya ada di
+[`docs/superpowers/specs/2026-12-05-faksi-mayat-hidup-design.md`](docs/superpowers/specs/2026-12-05-faksi-mayat-hidup-design.md).
+Semua sheet-nya adalah cermin set Kerajaan yang dicat ulang oleh agy CLI lewat LibreSprite
+dan lolos `scripts/periksa-gaya.py`.
+
+### 22.1 Ringkasan
+
+| Aspek | Kerajaan | Mayat Hidup |
+| :--- | :--- | :--- |
+| Identitas | Bertahan dan riset | Siklus kematian |
+| Sumber ke-3 | Daging (domba, daging jatuh) | **Jiwa**: 3 per pop untuk setiap kematian (kawan, lawan, goblin) dalam 320 px dari bangunan aktif; hero 10; tiap Makam Agung +20 per menit |
+| Pekerja | Pawn, tanpa batas | Penggali Kubur, maksimal **5 per Makam**, tanpa biaya Jiwa, tidak memanen domba |
+| Mekanik kedua | Riset 3 tingkat | **Bangkit sekali**: Prajurit Tulang dan Pengawal Makam bangkit 5 detik setelah mati dengan 30% HP |
+| Penyembuhan | Monk, Royal Blessing | Hanya efek Mayat Hidup: sedot hidup Pendeta Ratap (50% dmg ke kawan terparah), Lonceng Duka (+60 HP, +20 Jiwa) |
+| Hero | 4 | 3 (Adrak, Selira, Gorm) |
+| Kecepatan | — | Unit 8% lebih lambat |
+
+Unit Mayat Hidup yang mati tetap menjatuhkan daging untuk dipungut lawan: tanpanya
+Kerajaan kelaparan melawan Mayat Hidup. Jiwa hanya terlihat oleh tim sendiri.
+
+### 22.2 Penyetelan
+
+Semua angka gabungan tiga seed (`0`, `77777`, `424242`), N=20 per seed kecuali disebut, Normal,
+dari match yang selesai.
+
+| Langkah | Perubahan | Win rate Mayat Hidup |
+| :--- | :--- | :---: |
+| Awal | Angka spec; AI mengirim Penggali ke domba (bug) | — |
+| 1 | Bug AI diperbaiki, aliran Makam 80/menit, biaya Jiwa separuh | 68% |
+| 2 | Bangkit 30% HP / 5 detik, Jiwa per pop 4, HP unit turun | 76–78% |
+| 3 | Biaya Jiwa kembali ke spec, aliran 30/menit | 90% |
+| 4 | Unit Mayat Hidup menjatuhkan daging lagi | 79% |
+| 5 | Batas Penggali 7 → 6, Jiwa per pop 3 | 69–73% |
+| 6 | Batas Penggali 5 | 65% |
+| 7 | HP bangunan −15%, dmg Menara Lonceng 18 → 15 | 62,5% |
+| 8 | Batas Penggali 4 (dibatalkan: tidak berpengaruh) | 66% |
+| **Akhir** | Batas 5, aliran Makam **20/menit** | **54%** (25 dari 46) |
+
+Ablasi (mematikan Bangkit, sedot hidup, atau Jiwa dari kematian satu per satu) tetap
+memberi 60–67%: keunggulannya datang dari ekonomi, bukan dari mekaniknya. Tanpa daging,
+semua Penggali menambang gold dan kayu sementara Jiwa mengalir gratis. Karena itu yang
+disetel adalah batas Penggali dan aliran Makam.
+
+### 22.3 Hasil terukur
+
+| Ukuran | Lawan Kerajaan | Lawan Orc |
+| :--- | :---: | :---: |
+| Win rate Mayat Hidup (gabungan) | **54%** (25/46) | **44%** (21/48) |
+| Per seed (0 / 77777 / 424242) | 63% / 33% / 61% | 39% / 47% / 46% |
+| Durasi median | 9,2 – 11,8 mnt | 8,8 – 15,7 mnt |
+| Match < 2 menit | **nol** | **nol** |
+| Tidak selesai dalam 25 menit | 14 dari 60 | 12 dari 60 |
+
+### 22.4 Batas yang diakui
+
+- Hampir seperempat match lawan Kerajaan (dan seperlima lawan Orc) tidak selesai dalam 25 menit. AI Mayat Hidup
+  jarang menyerang; Kerajaan menyerang lalu kalah di dekat basis Mayat Hidup, atau
+  kedua pihak saling menahan. Pemain manusia yang menyerang lebih awal akan mengubah ini.
+- Sebaran per seed lebar (33% sampai 63%). Dengan ±15 match selesai per seed, galat
+  bakunya ±12%; kriteria memakai angka gabungan.
+- Hanya diukur di kesulitan Normal, AI lawan AI.
+
+### AC-22 — Acceptance Criteria
+
+| ID | Kriteria | Cara tes |
+| :--- | :--- | :--- |
+| AC-22.1 | Mayat Hidup bisa dipilih di lobi dan dimainkan | Lobi → kolom Faksi → Mayat Hidup → hero berganti ke Adrak/Selira/Gorm → mulai match; pita "KAUM NISAN", kotak Jiwa hijau |
+| AC-22.2 | Jiwa | Biarkan unit musuh mati di dekat Makam → angka hijau "+N jiwa" muncul dan Jiwa bertambah |
+| AC-22.3 | Bangkit sekali | Prajurit Tulang mati → 5 detik kemudian bangkit dengan 30% HP; mati lagi → tidak bangkit |
+| AC-22.4 | Penyembuhan khusus | Monk Kerajaan sekutu tidak memulihkan Prajurit Tulang; Pendeta Ratap memulihkannya saat menembak |
+| AC-22.5 | Kerajaan tidak berubah | `packages/sim/test/regresi-hash.test.ts` lulus |
+| AC-22.6 | Seimbang | `FAKSI_A=mayat FAKSI_B=kerajaan N=20 node scripts/uji-seimbang.mjs` untuk `SEED=0`, `77777`, `424242` → win rate gabungan 40–60%, `<2 menit: 0` |
+| AC-22.7 | Aset | `node scripts/salin-aset-mayat.mjs` → 99 dari 99 entri lolos |
+| AC-22.8 | Seimbang lawan Orc | Sama dengan AC-22.6 dengan `FAKSI_B=orc` → win rate gabungan 40–60% |

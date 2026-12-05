@@ -80,7 +80,7 @@ describe('Jiwa', () => {
     expect(d.tim.blue.sumberDaya.daging - jiwa0).toBe(JIWA.perPop + JIWA.goblin)
   })
 
-  it('pusat aktif mengalirkan +1 Jiwa per 120 tick', () => {
+  it('pusat aktif mengalirkan +1 Jiwa per JIWA.periodeTick', () => {
     const d = duniaMayat()
     const pusat = d.bangunan.filter((b) => b.tim === 'blue' && b.jenis === 'mhMakam' && b.fase === 'aktif').length
     expect(pusat).toBeGreaterThan(0)

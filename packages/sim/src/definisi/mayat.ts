@@ -32,7 +32,7 @@ export const UNIT_MAYAT: Record<PeranUnitMayat, DefUnit> = {
     gold: 45, kayu: 0, daging: 0, pop: 1,
     hp: 85, dmg: 6, jarak: 42, jeda: 1.0, kecepatan: 121, waktuLatih: 4.5, serangan: 'tebas', baju: 'ringan',
     // Penggali sedikit: semuanya bebas menambang karena tidak ada daging (uji seimbang).
-    batasPerPusat: 6,
+    batasPerPusat: 5,
   },
   mhPrajurit: {
     faksi: 'mayat', peranTempur: 'garisDepan',
@@ -91,41 +91,43 @@ export const SKILL_MAYAT: Record<PeranHeroMayat, DefSkill> = {
   mhPenarikLonceng: { nama: 'Lonceng Duka', jeda: 11, radius: 220, nilai: 60, menyembuhkan: true, hanyaMayat: true, isiJiwa: 20 },
 }
 
+// HP bangunan -15% dan menara lebih lemah: AI Mayat Hidup cenderung bertahan dan
+// menang di basisnya sendiri (uji seimbang 2026-12-05).
 export const BANGUNAN_MAYAT: Record<JenisBangunanMayat, DefBangunan> = {
   mhMakam: {
     faksi: 'mayat', fungsi: 'pusat',
-    nama: 'Makam Agung', kayu: 220, gold: 250, hp: 1500, supply: 10,
+    nama: 'Makam Agung', kayu: 220, gold: 250, hp: 1280, supply: 10,
     w: 230, h: 184, radius: 92, melatih: ['mhPenggali'], waktuBangun: 18,
   },
   mhNisan: {
     faksi: 'mayat', fungsi: 'supply',
-    nama: 'Nisan', kayu: 50, gold: 30, hp: 420, supply: 8,
+    nama: 'Nisan', kayu: 50, gold: 30, hp: 360, supply: 8,
     w: 112, h: 168, radius: 46, melatih: [], waktuBangun: 7,
   },
   mhRuangTulang: {
     faksi: 'mayat', fungsi: 'produksi1',
-    nama: 'Ruang Tulang', kayu: 90, gold: 80, hp: 750, supply: 0,
+    nama: 'Ruang Tulang', kayu: 90, gold: 80, hp: 640, supply: 0,
     w: 168, h: 224, radius: 64, melatih: ['mhPrajurit', 'mhPengawal'], waktuBangun: 10,
   },
   mhLorong: {
     faksi: 'mayat', fungsi: 'produksi2',
-    nama: 'Lorong Pemanah', kayu: 100, gold: 70, hp: 650, supply: 0,
+    nama: 'Lorong Pemanah', kayu: 100, gold: 70, hp: 550, supply: 0,
     w: 168, h: 224, radius: 64, melatih: ['mhPemanah'], waktuBangun: 10,
   },
   mhKapel: {
     faksi: 'mayat', fungsi: 'produksi3',
-    nama: 'Kapel Ratap', kayu: 110, gold: 120, hp: 700, supply: 0,
+    nama: 'Kapel Ratap', kayu: 110, gold: 120, hp: 600, supply: 0,
     w: 164, h: 268, radius: 64, melatih: ['mhPendeta'], waktuBangun: 11,
   },
   mhMenara: {
     faksi: 'mayat', fungsi: 'pertahanan',
-    nama: 'Menara Lonceng', kayu: 75, gold: 60, hp: 550, supply: 0,
+    nama: 'Menara Lonceng', kayu: 75, gold: 60, hp: 470, supply: 0,
     w: 112, h: 224, radius: 46, melatih: [], waktuBangun: 8,
-    jarak: 340, dmg: 18, jeda: 1.15,
+    jarak: 340, dmg: 15, jeda: 1.15,
   },
   mhAltar: {
     faksi: 'mayat', fungsi: 'altar',
-    nama: 'Altar Kubur', kayu: 130, gold: 150, hp: 850, supply: 0,
+    nama: 'Altar Kubur', kayu: 130, gold: 150, hp: 720, supply: 0,
     w: 168, h: 224, radius: 66, melatih: [], waktuBangun: 12,
   },
 }

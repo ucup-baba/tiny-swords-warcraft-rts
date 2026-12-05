@@ -14,8 +14,8 @@ bangunan, atau mekanik khas dari game lain. Nama file sprite lama di `sprites-ma
 | # | Faksi | Identitas inti | Status |
 |---|---|---|---|
 | 1 | **Kerajaan** (manusia) | Bertahan dan riset | Selesai (M0–M10) |
-| 2 | **Orc** | Penjarah: kuat karena menyerang | Bisa dimainkan (cabang `feat/faksi-orc`) |
-| 3 | **Mayat Hidup** | Siklus kematian | Rencana |
+| 2 | **Orc** | Penjarah: kuat karena menyerang | Bisa dimainkan |
+| 3 | **Mayat Hidup** | Siklus kematian | Bisa dimainkan |
 | 4 | **Elf Hutan** | Hutan yang hidup | Rencana |
 | 5 | **Robot** | Mesin dan jaringan energi | Rencana |
 | 6 | **Alien** | Mutasi dan perpindahan | Rencana |
@@ -42,12 +42,15 @@ gilirannya tiba.
 - Mekanik kedua: **Genderang Perang**. Bar Amarah tim terisi dari kerusakan; saat penuh, tekan `G` untuk serangan dan gerak lebih cepat selama 10 detik.
 - Detail lengkap: [spec Orc](../superpowers/specs/2026-12-04-faksi-orc-design.md), hasil uji keseimbangan di PRD §21.
 
-### 3. Mayat Hidup — siklus kematian (draf)
+### 3. Mayat Hidup — siklus kematian
 
-- Setiap unit yang gugur di dekat bangunan mereka menghasilkan **Jiwa**, sumber daya
-  ke-4 yang dipakai untuk unit tingkat atas.
-- Sebagian unit bangkit sekali setelah mati, dengan HP lebih rendah.
-- Tidak butuh daging. Unit lambat dan tidak bisa disembuhkan dengan cara biasa.
+- **Jiwa** menggantikan daging: setiap kematian (kawan, lawan, atau goblin) dalam 320 px
+  dari bangunan aktif mereka memberi 3 Jiwa per pop (hero 10), dan tiap Makam Agung
+  mengalirkan 30 Jiwa per menit.
+- Prajurit Tulang dan Pengawal Makam **bangkit sekali** 5 detik setelah mati dengan 30% HP.
+- Penggali Kubur tidak memanen domba dan dibatasi per Makam. Unit 8% lebih lambat dan
+  hanya dipulihkan efek Mayat Hidup (sedot hidup Pendeta Ratap, Lonceng Duka).
+- Detail lengkap: [spec Mayat Hidup](../superpowers/specs/2026-12-05-faksi-mayat-hidup-design.md), hasil uji keseimbangan di PRD §22.
 
 ### 4. Elf Hutan — hutan yang hidup (draf)
 
@@ -122,7 +125,7 @@ Sprite yang sudah jadi disalin ke `custom_assets/<Faksi>/` dan didaftarkan di
 |---|---|---|
 | Kerajaan | Lengkap | — |
 | Orc | Lengkap: pekerja, 5 unit, 3 hero, 7 bangunan + Altar Leluhur, disalin ke `custom_assets/Orc` | — |
-| Mayat Hidup | — | Semua |
+| Mayat Hidup | Lengkap: 99 sheet cermin set Kerajaan yang dicat ulang agy CLI lewat LibreSprite dan lolos `scripts/periksa-gaya.py`, disalin ke `custom_assets/MayatHidup` | — |
 | Elf Hutan | — | Semua |
 | Robot | Golem (`sprites-maker/golem`) mungkin bisa dipakai ulang | Hampir semua |
 | Alien | — | Semua |

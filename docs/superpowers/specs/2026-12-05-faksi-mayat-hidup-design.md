@@ -215,3 +215,21 @@ target win rate gabungan **40–60%**, tidak ada match < 2 menit. Hasil dicatat 
 
 Sprite dikerjakan agy paralel dengan M2–M4. Sampai sprite jadi, renderer memakai
 sprite Kerajaan yang diwarnai ulang sebagai cadangan.
+
+---
+
+## Catatan implementasi (2026-12-05)
+
+Yang berbeda dari spec di atas setelah implementasi dan uji seimbang (PRD §22):
+
+| Bagian | Spec | Implementasi | Alasan |
+|---|---|---|---|
+| Penggali Kubur | Biaya Jiwa sama dengan daging Pawn, tanpa batas | 0 Jiwa, maksimal 5 per Makam | Pekerja selalu bisa diganti; tanpa batas semua Penggali menambang dan ekonominya terlalu kuat |
+| Jiwa dari kematian | 6 per pop, hero 20, goblin 6 | 3 per pop, hero 10, goblin 3 | Uji seimbang |
+| Aliran Makam | +1 Jiwa per 120 tick (30/menit) | +1 Jiwa per 180 tick (20/menit) | Tanpa daging semua Penggali menambang; aliran gratis membuat ekonominya terlalu kuat |
+| Bangkit | 40% HP setelah 180 tick (3 detik) | 30% HP setelah 300 tick (5 detik) | Uji seimbang |
+| HP unit | Sama dengan Kerajaan | Prajurit 140, Pemanah 88, Pengawal 205 (±7% lebih rendah) | Bangkit membuat unit yang sama terlalu awet |
+| Daging jatuh | Unit Mayat Hidup tidak menjatuhkan daging | Tetap menjatuhkan | Ekonomi daging lawan bergantung pada daging jatuh |
+| Pengawal Makam | Penyerbu | Garis depan | Bertahan di depan bersama Prajurit Tulang, bukan memburu bangunan |
+| Bangunan | HP sama dengan Kerajaan | HP −15%, dmg Menara Lonceng 15 | AI Mayat Hidup bertahan dan terlalu sering menang di basisnya |
+| Kejadian `jiwa` | Untuk efek angka hijau | Hanya dikirim ke tim sendiri (disaring snapshot) | Info ekonomi lawan tidak dibocorkan |

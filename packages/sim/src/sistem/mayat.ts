@@ -18,8 +18,8 @@ export const JIWA = {
   perPop: 3,
   hero: 10,
   goblin: 3,
-  /** Tiap pusat aktif memberi +1 Jiwa sekali per periode ini (30 Jiwa/menit). */
-  periodeTick: 120,
+  /** Tiap pusat aktif memberi +1 Jiwa sekali per periode ini (20 Jiwa/menit, uji seimbang). */
+  periodeTick: 180,
 } as const
 
 export function keadaanMayatBaru(): KeadaanMayat {
