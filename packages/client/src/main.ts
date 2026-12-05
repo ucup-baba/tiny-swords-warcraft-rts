@@ -20,6 +20,7 @@ import {
 import {
   AMARAH, BANGUNAN, REVIVE, RISET, TINGKAT_MAKS, UNIT, adalahAltar, adalahPekerja, buatAi, buatDunia, buatSnapshot, langkahAi, langkahBanyak,
   hitungFog, supplyMaks, supplyTerpakai, terapkanPerintah, terapkanSnapshot, timMenang,
+  DAYA, adalahSumberDaya, butuhDaya, dalamJaringan, pakaiJaringanDaya,
   type Bangunan, type Dunia, type JenisRiset, type KeadaanAi, type PeranUnit, type Perintah, type Snapshot, type Unit,
 } from '@hftf/sim'
 import { Hud, Lobi, bangunGaya, buatKonfirmasi, buatMenuJeda, kunciFilter, urlAset, type FilterUnit, type ModeSentuh, type PerintahKartu } from '@hftf/ui'
@@ -1341,8 +1342,22 @@ class Permainan {
       const jenis = this.input.hantuBangun as keyof typeof BANGUNAN
       const def = BANGUNAN[jenis]
       const sah = bolehTaruh(this.dunia, jenis, this.input.mouse.wx, this.input.mouse.wy)
+      const pakaiDaya = pakaiJaringanDaya({ jenis })
+      if (pakaiDaya) {
+        // Robot: tampilkan jangkauan sumber daya milik sendiri (spec Robot §4).
+        ctx.globalAlpha = 0.18
+        ctx.fillStyle = '#7ff3ff'
+        for (const s of this.dunia.bangunan) {
+          if (s.tim !== this.timSaya || !adalahSumberDaya(s)) continue
+          ctx.beginPath()
+          ctx.arc(s.x, s.y, DAYA.radius, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      const tanpaDaya = pakaiDaya && butuhDaya({ jenis }) &&
+        !dalamJaringan(this.dunia, this.timSaya, this.input.mouse.wx, this.input.mouse.wy)
       ctx.globalAlpha = 0.5
-      ctx.fillStyle = sah ? '#6fd36f' : '#e05a4a'
+      ctx.fillStyle = !sah ? '#e05a4a' : tanpaDaya ? '#e0b83a' : '#6fd36f'
       ctx.fillRect(this.input.mouse.wx - def.w / 2, this.input.mouse.wy - def.h * 0.5, def.w, def.h * 0.6)
       ctx.globalAlpha = 1
     }
