@@ -1,7 +1,7 @@
 import { faksiDariHero } from '@hftf/shared'
 import { describe, expect, it } from 'vitest'
 import {
-  BANGUNAN, DAYA, ENERGI, FAKSI_DEF, UNIT, antreLatih, bisaDisembuhkanOleh, bisaMemanenDaging, buatBangunan,
+  BANGUNAN, DAYA, ENERGI, FAKSI_DEF, SKILL, UNIT, antreLatih, bisaDisembuhkanOleh, bisaMemanenDaging, buatBangunan,
   buatDunia, buatUnit, hitungBatasUnit, langkahBanyak, langkahBangunan, langkahRobot, langkahUnitTempur, lukaiUnit,
   pakaiSkill, segarkanDaya, terapkanPerintah, type Bangunan, type Dunia,
 } from '../src/index.js'
@@ -180,7 +180,7 @@ describe('perbaikan', () => {
     expect(bisaDisembuhkanOleh(robot, buatUnit(d, 'blue', 'rbTeknisi', JAUH.x, JAUH.y))).toBe(true)
   })
 
-  it('Lonjakan Daya memperbaiki unit Robot saja dan menambah 15 Energi', () => {
+  it('Lonjakan Daya memperbaiki unit Robot saja dan menambah Energi', () => {
     const d = buatDunia({ seed: 4, heroBlue: 'rbKomandan', heroRed: 'king' })
     d.aliansi.red = d.aliansi.blue
     const kordo = buatUnit(d, 'blue', 'rbKomandan', JAUH.x, JAUH.y)
@@ -190,8 +190,8 @@ describe('perbaikan', () => {
     manusia.hp = 30
     const e0 = d.tim.blue.sumberDaya.daging
     expect(pakaiSkill(d, kordo)).toBeNull()
-    expect(robot.hp).toBe(Math.min(30 + 100, robot.hpMaks))
+    expect(robot.hp).toBe(Math.min(30 + SKILL.rbKomandan.nilai, robot.hpMaks))
     expect(manusia.hp).toBe(30)
-    expect(d.tim.blue.sumberDaya.daging - e0).toBe(15)
+    expect(d.tim.blue.sumberDaya.daging - e0).toBe(SKILL.rbKomandan.isiSumber3)
   })
 })

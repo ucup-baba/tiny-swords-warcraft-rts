@@ -28,7 +28,7 @@ export const UNIT_ROBOT: Record<PeranUnitRobot, DefUnit> = {
     gold: 45, kayu: 0, daging: 0, pop: 1,
     hp: 94, dmg: 6, jarak: 42, jeda: 1.0, kecepatan: 124, waktuLatih: 4.5, serangan: 'tebas', baju: 'ringan',
     // Tanpa daging semua pekerja bebas menambang; jumlahnya dibatasi (pelajaran Mayat Hidup).
-    batasPerPusat: 6,
+    batasPerPusat: 5,
   },
   rbPenjaga: {
     faksi: 'robot', peranTempur: 'garisDepan',
@@ -81,7 +81,7 @@ export const UNIT_ROBOT: Record<PeranUnitRobot, DefUnit> = {
 }
 
 export const SKILL_ROBOT: Record<PeranHeroRobot, DefSkill> = {
-  rbKomandan: { nama: 'Lonjakan Daya', jeda: 11, radius: 210, nilai: 100, menyembuhkan: true, isiSumber3: 15 },
+  rbKomandan: { nama: 'Lonjakan Daya', jeda: 11, radius: 210, nilai: 75, menyembuhkan: true, isiSumber3: 10 },
   rbPelebur: { nama: 'Hantaman Piston', jeda: 10, radius: 150, nilai: 85, dorongan: 50 },
   rbPenyambung: { nama: 'Badai Arus', jeda: 11, radius: 170, nilai: 85 },
 }

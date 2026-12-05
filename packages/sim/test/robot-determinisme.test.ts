@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BANGUNAN, UNIT, buatAi, buatBangunan, buatDunia, buatSnapshot, hashDunia, langkahAi, langkahBanyak,
+  BANGUNAN, DAYA, UNIT, buatAi, buatBangunan, buatDunia, buatSnapshot, hashDunia, langkahAi, langkahBanyak,
   segarkanDaya, terapkanPerintah, terapkanSnapshot, type Dunia, type Perintah,
 } from '../src/index.js'
 
@@ -50,8 +50,15 @@ describe('AI dan determinisme Robot lawan Kerajaan', () => {
   })
 
   it('AI menaruh bangunan produksinya di dalam jaringan daya', () => {
+    // Bangunan boleh kehilangan daya hanya karena sumber di dekatnya dihancurkan lawan.
     const tanpa = a.d.bangunan.filter((b) => b.tim === 'blue' && b.tanpaDaya)
-    expect(tanpa).toHaveLength(0)
+    for (const b of tanpa) {
+      const sumberHancur = a.d.bangunan.some((s) => s.tim === 'blue' && s.fase === 'hancur'
+        && (s.jenis === 'rbInti' || s.jenis === 'rbPembangkit') && Math.hypot(s.x - b.x, s.y - b.y) <= DAYA.radius)
+      expect(sumberHancur).toBe(true)
+    }
+    const bangun = a.perintah.filter((p) => p.jenis === 'bangun')
+    expect(bangun.length).toBeGreaterThan(0)
   })
 
   it('status tanpa daya ikut dalam hash dan snapshot', () => {
