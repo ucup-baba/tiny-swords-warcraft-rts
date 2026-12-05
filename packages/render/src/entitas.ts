@@ -1,6 +1,6 @@
 import {
   BANGUNAN_BLUE, BANGUNAN_FASE, BANGUNAN_RED, BANGUNAN_U010_WARNA, BARIS, DEKO, DEKO_FREE,
-  BARIS_ORC, EDITOR_U010, PADANAN_BANGUNAN_MAYAT, PADANAN_UNIT_MAYAT, adalahBangunanMayatAset, adalahUnitMayatAset, cermin, EFEK, GOBLIN as ASET_GOBLIN, HERO_BLUE, HERO_RED, ORC, PAWN_FREE, POHON_FREE, SUMBER,
+  BARIS_ORC, EDITOR_U010, adalahBangunanCerminAset, adalahHeroMonkCermin, adalahUnitCerminAset, cermin, padananBangunanCermin, padananUnitCermin, EFEK, GOBLIN as ASET_GOBLIN, HERO_BLUE, HERO_RED, ORC, PAWN_FREE, POHON_FREE, SUMBER,
   TAG_KULI, TERRAIN, TERRAIN_FREE, UNIT_BLUE, UNIT_RED, UNIT_U010_WARNA, WARNA_ORC, WARNA_ORC_BANGUNAN,
   frame, jumlahFrameBaris, type Aset, type JenisBangunanOrcAset, type TagKuli, type WarnaOrc, type WarnaOrcBangunan,
 } from '@hftf/aset'
@@ -201,12 +201,13 @@ function asetUnit(u: Unit, tim: Tim, t: number): { aset: Aset; indeks: number; s
     return { aset: a, indeks: frameDiBaris(a, baris, t, fase), skala: 0.62 }
   }
 
-  // Mayat Hidup: gambar seperti padanan Kerajaannya, lalu ganti sumber ke sheet cermin.
-  if (adalahUnitMayatAset(u.peran)) {
-    const peranMayat = u.peran
-    const padanan = PADANAN_UNIT_MAYAT[peranMayat] as Unit['peran']
-    const hasil = asetUnit({ ...u, peran: padanan, hero: peranMayat !== 'mhPenenunKabut' && u.hero }, tim, t)
-    return { ...hasil, aset: cermin(hasil.aset, peranMayat), skala: peranMayat === 'mhPenenunKabut' ? 0.8 : hasil.skala }
+  // Mayat Hidup dan Robot: gambar seperti padanan Kerajaannya, lalu ganti sumber ke sheet cermin.
+  if (adalahUnitCerminAset(u.peran)) {
+    const peranCermin = u.peran
+    const monk = adalahHeroMonkCermin(peranCermin)
+    const padanan = padananUnitCermin(peranCermin) as Unit['peran']
+    const hasil = asetUnit({ ...u, peran: padanan, hero: !monk && u.hero }, tim, t)
+    return { ...hasil, aset: cermin(hasil.aset, peranCermin), skala: monk ? 0.8 : hasil.skala }
   }
 
   if (adalahUnitOrc(u.peran)) {
@@ -274,9 +275,10 @@ function asetBangunanOrc(b: Bangunan, jenis: JenisBangunanOrcAset, tim: Tim): { 
 
 function asetBangunan(b: Bangunan, tim: Tim): { aset: Aset; timWarna?: Tim } | null {
   if (adalahBangunanOrc(b.jenis)) return asetBangunanOrc(b, b.jenis, tim)
-  if (adalahBangunanMayatAset(b.jenis)) {
-    const r = asetBangunan({ ...b, jenis: PADANAN_BANGUNAN_MAYAT[b.jenis] }, tim)
-    return r ? { ...r, aset: cermin(r.aset) } : null
+  if (adalahBangunanCerminAset(b.jenis)) {
+    const jenisCermin = b.jenis
+    const r = asetBangunan({ ...b, jenis: padananBangunanCermin(jenisCermin) }, tim)
+    return r ? { ...r, aset: cermin(r.aset, jenisCermin) } : null
   }
   const jenis = b.jenis
   if (b.fase === 'konstruksi') {
@@ -699,7 +701,26 @@ export function gambarEntitas(
         const def = BANGUNAN[b.jenis]
         if (b.fase !== 'hancur') bayangan(ctx, b.x, b.y, def.w * 0.38)
         const hasilBg = asetBangunan(b, b.tim)
-        if (hasilBg) sprite(ctx, hasilBg.aset, 0, b.x, b.y, def.w / hasilBg.aset.fw, false, 0.86, 0, hasilBg.timWarna)
+        if (hasilBg) {
+          // Robot di luar jaringan daya digambar redup dengan ikon petir berkedip (spec Robot §7).
+          if (b.tanpaDaya) {
+            ctx.save()
+            ctx.filter = 'grayscale(0.7) brightness(0.7)'
+          }
+          sprite(ctx, hasilBg.aset, 0, b.x, b.y, def.w / hasilBg.aset.fw, false, 0.86, 0, hasilBg.timWarna)
+          if (b.tanpaDaya) {
+            ctx.restore()
+            if (Math.floor(t * 2) % 2 === 0) {
+              ctx.font = 'bold 22px sans-serif'
+              ctx.textAlign = 'center'
+              ctx.fillStyle = '#ffd75e'
+              ctx.strokeStyle = '#161c2e'
+              ctx.lineWidth = 3
+              ctx.strokeText('⚡', b.x, b.y - def.h * 0.45)
+              ctx.fillText('⚡', b.x, b.y - def.h * 0.45)
+            }
+          }
+        }
 
         if (opsi.terpilihBangunan === b.id) {
           ctx.strokeStyle = '#ffd86b'
